@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AgentFence
 
-## Getting Started
+AgentFence is a Next.js security gateway that ensures AI agents cannot invoke protected tools without authentication, deterministic authorization, and—where required—human approval.
 
-First, run the development server:
+## Run locally
+
+Requires PostgreSQL. Put the connection string in `.env`:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/postgres"
+# optional, used by the seed
+SEED_ADMIN_EMAIL="admin@agentfence.local"
+SEED_ADMIN_PASSWORD="ChangeMe!2026"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+npm install          # also runs `prisma generate`
+npm run db:migrate   # apply migrations (dev) — use `npm run db:deploy` in production
+npm run db:seed      # demo org, admin user, demo agent + credential, policies
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Open `/` for the product page, `/login` to sign in, `/overview` for the console (requires login), and `/api/health` for a health check. The seeded demo agent key (`af_demo_…`, shown in the console) is for local development only.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Database scripts
 
-## Learn More
+| Script | Purpose |
+| --- | --- |
+| `npm run db:migrate` | Create/apply a migration from `prisma/schema.prisma` changes (`prisma migrate dev`) |
+| `npm run db:deploy` | Apply committed migrations without prompting (`prisma migrate deploy`) |
+| `npm run db:seed` | Run `prisma/seed.ts` (idempotent) |
+| `npm run db:studio` | Open Prisma Studio |
 
-To learn more about Next.js, take a look at the following resources:
+Prisma 7 config is in `prisma.config.ts`; the generated client goes to `server/database/generated` (git-ignored).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm test
+npm run lint
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Implemented gateway API
 
-## Deploy on Vercel
+`POST /api/v1/gateway/evaluate` and `POST /api/v1/gateway/execute` accept a bearer agent credential and JSON `{ toolId, arguments, idempotencyKey }`. Credentials, agent permissions, policies, requests, approvals and audit events are stored in PostgreSQL. The evaluator is pure TypeScript and defaults to deny; a matching deny always wins. See [documentation](docs/README.md).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Console authentication
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Dashboard users sign in with email + password (scrypt-hashed). Sessions are random tokens stored hashed in the `Session` table and sent as an httpOnly `af_session` cookie (7-day expiry). `proxy.ts` redirects requests without a session cookie away from `/overview`; the page itself re-validates the session against the database.
+
+## Current scope
+
+Approval review UI, user management, and production tool adapters remain to be implemented before production use.
