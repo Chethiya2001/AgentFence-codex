@@ -6,6 +6,9 @@
 4. Arguments are recursively key-sorted and hashed.
 5. Server-owned agent permissions and resource classification form trusted context.
 6. The pure evaluator applies matching policies in deterministic order: any deny wins, then approval, then allow, otherwise deny.
-7. A decision is recorded in the demo audit store. Only allowed `execute` calls reach an adapter.
+7. A decision, request, and audit event are recorded transactionally in PostgreSQL.
+8. An `ALLOW` request is atomically claimed before the mock adapter runs. A repeated execute call returns `already_executed` and does not run the adapter again.
+9. An approval-required request remains pending until an authenticated organization administrator approves it in the dashboard. Approval is scoped to the request's stored normalized argument hash and expires after 15 minutes.
+10. `execute` reuses the stored request for the agent/idempotency key; it never executes caller-supplied replacement arguments.
 
-Approval creation is present for review decisions; reviewer approval and replayed execution are not yet exposed as endpoints.
+Approval decisions are server-authorized, tenant-scoped, and audited. Rejected, expired, and pending approvals cannot reach an adapter. The mock adapter has deterministic demo output; production adapters and their delivery reconciliation are not implemented.

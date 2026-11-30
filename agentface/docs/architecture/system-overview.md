@@ -1,6 +1,6 @@
 # System overview
 
-AgentFence is one Next.js application. Route handlers parse HTTP requests and delegate to server services. The policy engine is a pure TypeScript module with no Next.js or database dependency. The initial adapter implementations are private functions in the gateway service, so route handlers cannot invoke them directly.
+AgentFence is one Next.js application backed by PostgreSQL through Prisma. Route handlers parse HTTP requests and delegate to server services. The policy engine is a pure TypeScript module with no Next.js or database dependency. Mock adapters are private functions in the gateway service, so route handlers cannot invoke them directly.
 
 ```mermaid
 flowchart LR
@@ -8,8 +8,8 @@ flowchart LR
  Gateway --> Service[Gateway service]
  Service --> Policy[Pure policy engine]
  Policy -->|ALLOW| Adapter
- Policy -->|DENY / APPROVAL| Audit
+ Policy -->|DENY / approval| Audit
  Adapter --> Audit
 ```
 
-The present development mode uses an in-memory store. `prisma/schema.prisma` defines the intended PostgreSQL persistence boundary but is not yet connected at runtime.
+The gateway stores requests, decisions, approval state, and audit events in PostgreSQL. The dashboard provides overview, agents, policies, requests, approvals, and audit views. These views are tenant-scoped and read-only except for administrator approval decisions. Registered adapters remain mock-only; no route accepts direct adapter invocation.

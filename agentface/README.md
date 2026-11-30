@@ -49,4 +49,4 @@ Dashboard users sign in with email + password (scrypt-hashed). Sessions are rand
 
 ## Current scope
 
-Approval review UI, user management, and production tool adapters remain to be implemented before production use.
+The console includes client API-key issuance/revocation, read-only agent, policy, request, and audit views, plus administrator approval review. User management, policy/agent editing, audit filtering/export, rate limiting, and production tool adapters remain to be implemented before production use.

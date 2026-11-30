@@ -3,23 +3,12 @@ import Link from "next/link";
 import { db } from "@/server/database/client";
 import { requireUser } from "@/server/auth/session";
 import { logout } from "@/app/login/actions";
-
-const nav = ["Overview", "Agents", "Tools", "Policies", "Requests", "Approvals", "Audit", "Analytics", "Settings"];
+import { ConsoleSidebar } from "@/components/console-sidebar";
 
 export default function Overview() {
   return (
     <main className="console">
-      <aside>
-        <span className="brand">
-          Agent<span>Fence</span>
-        </span>
-        <p>SECURITY OPERATIONS</p>
-        {nav.map((item) => (
-          <a className={item === "Overview" ? "active" : ""} href={item === "Overview" ? "/overview" : "#"} key={item}>
-            {item}
-          </a>
-        ))}
-      </aside>
+      <ConsoleSidebar active="/overview" />
       <div className="content">
         <Suspense fallback={<p className="eyebrow">Loading security posture…</p>}>
           <Dashboard />

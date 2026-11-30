@@ -1,23 +1,15 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { z } from "zod";
 import { db } from "@/server/database/client";
 import { Prisma, type ToolRequest } from "@/server/database/generated/client";
 import { evaluatePolicies, type Policy, type TrustedContext } from "@/server/policy-engine";
+import { argumentHash, gatewayRequestSchema, normalizeArguments, type GatewayRequest } from "@/server/gateway/contracts";
 
-const requestSchema = z.object({
-  toolId: z.enum(["read_internal_document", "query_customer_database", "send_external_email"]),
-  arguments: z.record(z.string(), z.unknown()),
-  idempotencyKey: z.string().min(8).max(128),
-});
-export type GatewayRequest = z.infer<typeof requestSchema>;
 type Result = { status: number; body: Record<string, unknown> };
 type Credential = { agentId: string; organizationId: string; permissions: string[] };
 
 const APPROVAL_TTL_MS = 15 * 60_000;
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
-const stable = (value: unknown): unknown => Array.isArray(value) ? value.map(stable) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, stable(v)])) : value;
-export const normalizeArguments = (args: Record<string, unknown>) => stable(args) as Record<string, unknown>;
 
 const tools: Record<GatewayRequest["toolId"], { requiredPermission: string }> = {
   read_internal_document: { requiredPermission: "documents:read" },
@@ -45,15 +37,15 @@ async function loadPolicies(organizationId: string): Promise<Policy[]> {
   }));
 }
 
-type StoredRequest = ToolRequest & { approval: { id: string } | null };
+type StoredRequest = ToolRequest & { approval: { id: string; status: "PENDING" | "APPROVED" | "REJECTED"; expiresAt: Date; argumentHash: string } | null };
 function serialize(item: StoredRequest) { return { requestId: item.id, decision: item.decision, status: item.status, approvalId: item.approval?.id }; }
 const findExisting = (agentId: string, idempotencyKey: string) =>
-  db.toolRequest.findUnique({ where: { agentId_idempotencyKey: { agentId, idempotencyKey } }, include: { approval: { select: { id: true } } } });
+  db.toolRequest.findUnique({ where: { agentId_idempotencyKey: { agentId, idempotencyKey } }, include: { approval: { select: { id: true, status: true, expiresAt: true, argumentHash: true } } } });
 
 async function evaluateInternal(raw: unknown, authorization: string | null): Promise<Result & { item?: StoredRequest }> {
   const credential = await authenticate(authorization);
   if (!credential) return { status: 401, body: { error: "agent_authentication_failed" } };
-  const parsed = requestSchema.safeParse(raw);
+  const parsed = gatewayRequestSchema.safeParse(raw);
   if (!parsed.success) return { status: 400, body: { error: "invalid_request", issues: parsed.error.issues } };
   const input = { ...parsed.data, arguments: normalizeArguments(parsed.data.arguments) };
 
@@ -66,18 +58,18 @@ async function evaluateInternal(raw: unknown, authorization: string | null): Pro
     ? evaluatePolicies(context, await loadPolicies(credential.organizationId))
     : { decision: "DENY" as const, reason: "Required tool permission is missing.", matchingPolicies: [] };
   const status = policy.decision === "DENY" ? "DENIED" : policy.decision === "REQUIRE_APPROVAL" ? "PENDING_APPROVAL" : "EVALUATED";
-  const argumentHash = hash(input.arguments);
+  const argumentsDigest = argumentHash(input.arguments);
 
   try {
     const item = await db.$transaction(async (tx) => {
       const created = await tx.toolRequest.create({
         data: {
           organizationId: credential.organizationId, agentId: credential.agentId, toolId: input.toolId,
-          arguments: input.arguments as Prisma.InputJsonValue, argumentHash, decision: policy.decision, status,
+          arguments: input.arguments as Prisma.InputJsonValue, argumentHash: argumentsDigest, decision: policy.decision, status,
           reason: policy.reason, idempotencyKey: input.idempotencyKey,
-          approval: policy.decision === "REQUIRE_APPROVAL" ? { create: { argumentHash, expiresAt: new Date(Date.now() + APPROVAL_TTL_MS) } } : undefined,
+          approval: policy.decision === "REQUIRE_APPROVAL" ? { create: { argumentHash: argumentsDigest, expiresAt: new Date(Date.now() + APPROVAL_TTL_MS) } } : undefined,
         },
-        include: { approval: { select: { id: true } } },
+        include: { approval: { select: { id: true, status: true, expiresAt: true, argumentHash: true } } },
       });
       await tx.auditEvent.create({
         data: { organizationId: credential.organizationId, event: `POLICY_${policy.decision}`, requestId: created.id, detail: policy.reason, metadata: { toolId: input.toolId, agentId: credential.agentId, policies: policy.matchingPolicies } },
@@ -105,14 +97,14 @@ export async function execute(raw: unknown, authorization: string | null): Promi
   const item = evaluation.item;
   if (evaluation.status !== 200 || !item) return { status: evaluation.status, body: evaluation.body };
   if (item.decision === "DENY") return { status: 403, body: { ...serialize(item), error: "authorization_denied" } };
-  if (item.decision === "REQUIRE_APPROVAL") return { status: 202, body: { ...serialize(item), error: "approval_required" } };
-  const input = { toolId: item.toolId as GatewayRequest["toolId"], arguments: item.arguments as Record<string, unknown>, idempotencyKey: item.idempotencyKey };
-  if (item.status !== "EXECUTED") {
-    await db.$transaction([
-      db.toolRequest.update({ where: { id: item.id }, data: { status: "EXECUTED" } }),
-      db.auditEvent.create({ data: { organizationId: item.organizationId, event: "TOOL_EXECUTED", requestId: item.id, detail: item.toolId } }),
-    ]);
+  if (item.status === "EXECUTED") return { status: 200, body: { ...serialize(item), result: { status: "already_executed" } } };
+  if (item.decision === "REQUIRE_APPROVAL" && (!item.approval || item.approval.status !== "APPROVED" || item.approval.expiresAt <= new Date() || item.approval.argumentHash !== item.argumentHash)) {
+    return { status: 202, body: { ...serialize(item), error: "approval_required" } };
   }
+  const input = { toolId: item.toolId as GatewayRequest["toolId"], arguments: item.arguments as Record<string, unknown>, idempotencyKey: item.idempotencyKey };
+  const claimed = await db.toolRequest.updateMany({ where: { id: item.id, status: item.decision === "ALLOW" ? "EVALUATED" : "PENDING_APPROVAL" }, data: { status: "EXECUTED" } });
+  if (claimed.count !== 1) return { status: 409, body: { ...serialize(item), error: "execution_already_claimed" } };
+  await db.auditEvent.create({ data: { organizationId: item.organizationId, event: "TOOL_EXECUTED", requestId: item.id, detail: item.toolId } });
   return { status: 200, body: { ...serialize({ ...item, status: "EXECUTED" }), result: adapter(input) } };
 }
 
