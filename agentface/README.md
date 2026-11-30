@@ -45,7 +45,7 @@ npm run build
 
 ## Console authentication
 
-Dashboard users sign in with email + password (scrypt-hashed). Sessions are random tokens stored hashed in the `Session` table and sent as an httpOnly `af_session` cookie (7-day expiry). `proxy.ts` redirects requests without a session cookie away from `/overview`; the page itself re-validates the session against the database.
+Dashboard users sign in with email + password (scrypt-hashed). Sessions are random tokens stored hashed in the `Session` table and sent as an httpOnly `af_session` cookie (7-day expiry). `proxy.ts` redirects requests without a session cookie away from the console routes (`/overview`, `/requests`, `/approvals`, `/audit`, `/agents`, `/policies`, `/api-access`); each page re-validates the session against the database. Console pages live in the `app/(console)` route group, which provides the shared sidebar layout.
 
 ## Current scope
 

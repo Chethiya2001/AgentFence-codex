@@ -1,73 +1,123 @@
 import Link from "next/link";
-import { ThemeToggle } from "@/components/theme-toggle";
-const steps = [
-  [
-    "01",
-    "Check your posture",
-    "Start in Overview to see gateway availability and policy decisions.",
-  ],
-  [
-    "02",
-    "Evaluate an action",
-    "Send an agent request to evaluate. AgentFence validates it and makes a repeatable policy decision.",
-  ],
-  [
-    "03",
-    "Execute only when allowed",
-    "Call execute with the same request. Denied requests never reach a protected adapter.",
-  ],
-  [
-    "04",
-    "Investigate results",
-    "Use the returned request identifier to trace why an action was allowed, blocked, or sent for review.",
-  ],
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { Alert, DecisionBadge } from "@/components/ui";
+
+export const metadata = { title: "Documentation · AgentFence" };
+
+const toc = [
+  ["quickstart", "Quickstart"],
+  ["endpoints", "Endpoints"],
+  ["responses", "Decisions & status codes"],
+  ["approvals", "Approvals"],
+  ["tools", "Available tools"],
+  ["idempotency", "Idempotency"],
 ];
-export default function Guide() {
+
+const tools = [
+  ["read_internal_document", "documents:read", "Returns a document from the internal knowledge base."],
+  ["query_customer_database", "customers:read", "Looks up customer records. Classified as confidential."],
+  ["send_external_email", "email:send", "Queues an email to an external recipient (mock outbox)."],
+];
+
+export default function GuidePage() {
   return (
-    <main className="guide">
-      <nav>
-        <Link className="brand" href="/">
-          Agent<span>Fence</span>
-        </Link>
-        <div>
-          <Link href="/overview">Overview</Link>
-          <ThemeToggle />
-        </div>
-      </nav>
-      <header className="guideHero">
-        <p className="eyebrow">GETTING STARTED</p>
-        <h1>
-          Secure every agent action
-          <br />
-          in four deliberate steps.
-        </h1>
-        <p>
-          Use this workspace as an operations console and the gateway API as the
-          enforcement point for your AI agents.
-        </p>
-      </header>
-      <section className="guideSteps">
-        {steps.map(([number, title, body]) => (
-          <article key={number}>
-            <span>{number}</span>
-            <div>
-              <h2>{title}</h2>
-              <p>{body}</p>
+    <>
+      <SiteHeader />
+      <div className="container docs">
+        <aside className="docs-toc" aria-label="On this page">
+          <p>On this page</p>
+          {toc.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+        </aside>
+
+        <article className="prose">
+          <h1>Gateway documentation</h1>
+          <p className="lede">Route every agent tool call through AgentFence. The gateway authenticates the agent, evaluates your policies, holds sensitive actions for review, and records the outcome.</p>
+
+          <h2 id="quickstart">Quickstart</h2>
+          <ol>
+            <li><Link className="link" href="/signup">Create a workspace</Link> and sign in to the console.</li>
+            <li>Open <Link className="link" href="/api-access">API keys</Link> and create a key. Copy it — it is shown only once.</li>
+            <li>Store it in your agent’s environment, for example as <code>AGENTFENCE_KEY</code>.</li>
+            <li>Call <code>evaluate</code> to preview a decision, or <code>execute</code> to run the tool when allowed.</li>
+          </ol>
+          <pre className="code-block">{`curl -X POST http://localhost:3000/api/v1/gateway/execute \\
+  -H "Authorization: Bearer $AGENTFENCE_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "toolId": "read_internal_document",
+    "arguments": { "documentId": "employee-handbook" },
+    "idempotencyKey": "my-first-request-001"
+  }'`}</pre>
+          <p>The request then appears under <Link className="link" href="/requests">Requests</Link> and in the <Link className="link" href="/audit">Audit log</Link>.</p>
+
+          <h2 id="endpoints">Endpoints</h2>
+          <p>Both endpoints accept the same JSON body and require <code>Authorization: Bearer &lt;key&gt;</code>.</p>
+          <div className="card">
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Endpoint</th><th>Purpose</th></tr></thead>
+                <tbody>
+                  <tr><td className="primary nowrap"><code>POST /api/v1/gateway/evaluate</code></td><td>Records the request and returns the policy decision. Never runs the tool.</td></tr>
+                  <tr><td className="primary nowrap"><code>POST /api/v1/gateway/execute</code></td><td>Evaluates, then runs the tool only if allowed or approved.</td></tr>
+                  <tr><td className="primary nowrap"><code>GET /api/health</code></td><td>Unauthenticated liveness check.</td></tr>
+                </tbody>
+              </table>
             </div>
-          </article>
-        ))}
-      </section>
-      <section className="guidePanel">
-        <div>
-          <p className="eyebrow">LOCAL DEMO</p>
-          <h2>Test a permitted document read</h2>
-          <p>
-            Start the app, then submit this request with the demo agent
-            credential from Overview.
-          </p>
-        </div>
-        <pre>{`POST /api/v1/gateway/execute\nAuthorization: Bearer af_demo_7ZrGm5CUhQpVYx9F\n\n{"toolId":"read_internal_document","arguments":{"documentId":"employee-handbook"},"idempotencyKey":"guide-demo-001"}`}</pre>
-      </section>
-    </main>
+          </div>
+          <h3>Request body</h3>
+          <div className="card">
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td className="primary"><code>toolId</code></td><td>string</td><td>One of the <a className="link" href="#tools">available tools</a>.</td></tr>
+                  <tr><td className="primary"><code>arguments</code></td><td>object</td><td>Tool arguments. Normalized (keys sorted) before evaluation.</td></tr>
+                  <tr><td className="primary"><code>idempotencyKey</code></td><td>string</td><td>8–128 characters, unique per agent. See <a className="link" href="#idempotency">idempotency</a>.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <h2 id="responses">Decisions & status codes</h2>
+          <p>Policies are evaluated in a fixed order of precedence: a matching deny wins, then require-approval, then allow. If nothing matches, the request is denied.</p>
+          <div className="card">
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Decision</th><th><code>execute</code> response</th><th>Meaning</th></tr></thead>
+                <tbody>
+                  <tr><td><DecisionBadge decision="ALLOW" /></td><td className="nowrap"><code>200</code></td><td>The tool ran. Its output is in <code>result</code>.</td></tr>
+                  <tr><td><DecisionBadge decision="REQUIRE_APPROVAL" /></td><td className="nowrap"><code>202</code></td><td>Held for review. Retry with the same idempotency key after approval.</td></tr>
+                  <tr><td><DecisionBadge decision="DENY" /></td><td className="nowrap"><code>403</code></td><td>Blocked by policy or missing permission. The tool never ran.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p>Errors: <code>400</code> for a malformed body, <code>401</code> for a missing, invalid, expired or revoked key.</p>
+
+          <h2 id="approvals">Approvals</h2>
+          <p>When a policy requires approval, the request waits in the <Link className="link" href="/approvals">Approvals</Link> queue for an organization administrator. An approval is bound to the exact normalized arguments that were reviewed and expires after 15 minutes. Agents cannot approve their own requests.</p>
+          <Alert tone="info">After approval, call <code>execute</code> again with the <strong>same</strong> idempotency key. A new key creates a new request that must be reviewed again.</Alert>
+
+          <h2 id="tools">Available tools</h2>
+          <p>The current release ships with safe mock adapters — no real email is sent and no customer system is modified.</p>
+          <div className="card">
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Tool ID</th><th>Permission</th><th>Description</th></tr></thead>
+                <tbody>
+                  {tools.map(([id, permission, description]) => (
+                    <tr key={id}><td className="primary nowrap"><code>{id}</code></td><td className="nowrap"><span className="tag">{permission}</span></td><td>{description}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <h2 id="idempotency">Idempotency</h2>
+          <p>Each request is stored under the pair <em>(agent, idempotencyKey)</em>. Sending the same key again returns the original stored decision instead of creating a new request, and a request that has already executed is not executed a second time. Use a fresh key for each distinct action.</p>
+        </article>
+      </div>
+      <SiteFooter />
+    </>
   );
 }

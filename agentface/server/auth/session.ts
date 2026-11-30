@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/server/database/client";
@@ -32,8 +33,8 @@ export async function deleteSession() {
 
 export type CurrentUser = { id: string; email: string; name: string | null; role: "ADMIN" | "CLIENT"; organizationId: string; organizationName: string };
 
-/** Returns the signed-in user, or null when the session is missing/expired. */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/** Returns the signed-in user, or null when the session is missing/expired. Memoized per request. */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const session = await db.session.findUnique({
@@ -43,7 +44,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (!session || session.expiresAt <= new Date()) return null;
   const { user } = session;
   return { id: user.id, email: user.email, name: user.name, role: user.role, organizationId: user.organizationId, organizationName: user.organization.name };
-}
+});
 
 /** Data-access-layer guard: redirects to /login when unauthenticated. */
 export async function requireUser(next = "/overview"): Promise<CurrentUser> {

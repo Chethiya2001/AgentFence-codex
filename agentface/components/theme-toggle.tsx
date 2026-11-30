@@ -1,15 +1,22 @@
 "use client";
-import { useState } from "react";
+import { IconMoon, IconSun } from "@/components/icons";
 
+/**
+ * Stateless: the icon shown is driven by CSS from <html data-theme>, so the
+ * server and client render identical markup (no hydration mismatch).
+ */
 export function ThemeToggle() {
-  const [dark, setDark] = useState(() => typeof document === "undefined" || document.documentElement.dataset.theme !== "light");
-
   function toggle() {
-    const next = !dark;
-    document.documentElement.dataset.theme = next ? "dark" : "light";
-    localStorage.setItem("agentfence-theme", next ? "dark" : "light");
-    setDark(next);
+    const root = document.documentElement;
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem("agentfence-theme", next); } catch {}
   }
 
-  return <button className="themeToggle" onClick={toggle} aria-label="Toggle color theme">{dark ? "Light mode" : "Dark mode"}</button>;
+  return (
+    <button type="button" className="icon-btn theme-toggle" onClick={toggle} aria-label="Toggle color theme" title="Toggle color theme">
+      <IconMoon className="moon" />
+      <IconSun className="sun" />
+    </button>
+  );
 }

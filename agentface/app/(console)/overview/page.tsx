@@ -1,117 +1,133 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { db } from "@/server/database/client";
 import { requireUser } from "@/server/auth/session";
-import { logout } from "@/app/login/actions";
-import { ConsoleSidebar } from "@/components/console-sidebar";
+import { timeAgo } from "@/components/format";
+import { IconArrowRight, IconCheck, IconRequests } from "@/components/icons";
+import { DecisionBadge, EmptyState, PageHeader, TableSkeleton, ToolName } from "@/components/ui";
 
-export default function Overview() {
+export const metadata = { title: "Overview · AgentFence" };
+
+export default function OverviewPage() {
   return (
-    <main className="console">
-      <ConsoleSidebar active="/overview" />
-      <div className="content">
-        <Suspense fallback={<p className="eyebrow">Loading security posture…</p>}>
-          <Dashboard />
-        </Suspense>
-      </div>
-    </main>
+    <>
+      <PageHeader title="Overview" description="Gateway activity and enforcement for your organization." />
+      <Suspense fallback={<OverviewSkeleton />}>
+        <Dashboard />
+      </Suspense>
+    </>
   );
-}
-
-const pillFor = { ALLOW: ["allow", "ALLOW"], DENY: ["deny", "DENY"], REQUIRE_APPROVAL: ["review", "REVIEW"] } as const;
-
-function timeAgo(date: Date) {
-  const minutes = Math.round((Date.now() - date.getTime()) / 60_000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  return hours < 24 ? `${hours} h ago` : date.toLocaleDateString();
 }
 
 async function Dashboard() {
   const user = await requireUser("/overview");
   const org = user.organizationId;
-  const startOfDay = new Date();
+  const now = new Date();
+  const startOfDay = new Date(now);
   startOfDay.setHours(0, 0, 0, 0);
 
-  const [requestsToday, blockedToday, pending, recent] = await Promise.all([
+  const [requestsToday, blockedToday, pending, activeAgents, recent, activeKeys, totalRequests, policyCount] = await Promise.all([
     db.toolRequest.count({ where: { organizationId: org, createdAt: { gte: startOfDay } } }),
     db.toolRequest.count({ where: { organizationId: org, createdAt: { gte: startOfDay }, decision: "DENY" } }),
-    db.approval.count({ where: { status: "PENDING", expiresAt: { gt: new Date() }, request: { organizationId: org } } }),
-    db.toolRequest.findMany({ where: { organizationId: org }, orderBy: { createdAt: "desc" }, take: 10, include: { agent: { select: { name: true } } } }),
+    db.approval.count({ where: { status: "PENDING", expiresAt: { gt: now }, request: { organizationId: org } } }),
+    db.agent.count({ where: { organizationId: org, status: "ACTIVE" } }),
+    db.toolRequest.findMany({ where: { organizationId: org }, orderBy: { createdAt: "desc" }, take: 8, include: { agent: { select: { name: true } } } }),
+    db.agentCredential.count({ where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }], agent: { organizationId: org, status: "ACTIVE" } } }),
+    db.toolRequest.count({ where: { organizationId: org } }),
+    db.policy.count({ where: { organizationId: org, enabled: true } }),
   ]);
+
+  const setup = [
+    { done: policyCount > 0, label: "Policies configured", detail: `${policyCount} enabled`, href: "/policies" },
+    { done: activeKeys > 0, label: "Create an API key", detail: activeKeys ? `${activeKeys} active` : "Issue a key for your agent", href: "/api-access" },
+    { done: totalRequests > 0, label: "Send a gateway request", detail: totalRequests ? `${totalRequests} recorded` : "Call /api/v1/gateway/evaluate", href: "/guide#quickstart" },
+  ];
+  const setupComplete = setup.every((step) => step.done);
 
   return (
     <>
-      <header>
-        <div>
-          <p className="eyebrow">SECURITY POSTURE · {user.organizationName.toUpperCase()}</p>
-          <h1>Operational overview</h1>
-        </div>
-        <div className="userBar">
-          <span className="live">● Gateway healthy</span>
-          <span className="muted">{user.name ?? user.email}</span>
-          <form action={logout}>
-            <button className="secondary" type="submit">Sign out</button>
-          </form>
-        </div>
-      </header>
-      <section className="metrics">
-        <Metric label="Requests today" value={requestsToday} note="Gateway evaluations since midnight" />
-        <Metric label="Blocked actions" value={blockedToday} note="Denied today" />
-        <Metric label="Pending review" value={pending} note="Unexpired approval queue" />
+      <section className="stats" aria-label="Today">
+        <Stat label="Requests today" value={requestsToday} note="Since midnight" />
+        <Stat label="Blocked today" value={blockedToday} note={requestsToday ? `${Math.round((blockedToday / requestsToday) * 100)}% of requests` : "No requests yet"} tone={blockedToday ? "bad" : undefined} />
+        <Stat label="Awaiting review" value={pending} note={pending ? <Link className="link" href="/approvals">Review now</Link> : "Queue is clear"} tone={pending ? "warn" : undefined} />
+        <Stat label="Active agents" value={activeAgents} note={`${activeKeys} active API key${activeKeys === 1 ? "" : "s"}`} />
       </section>
-      <section className="panel">
-        <div className="panelHeading">
-          <div>
-            <h2>Recent security decisions</h2>
-            <p>Latest gateway requests for your organization.</p>
+
+      <div className={setupComplete ? "" : "grid-2"}>
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2>Recent decisions</h2>
+              <p>The latest requests evaluated by the gateway.</p>
+            </div>
+            {recent.length > 0 && <Link className="btn btn-ghost btn-sm" href="/requests">View all <IconArrowRight size={14} /></Link>}
           </div>
-          <Link href="/api/health">API health ↗</Link>
-        </div>
-        {recent.length === 0 ? (
-          <p style={{ marginTop: 22 }}>No requests yet — try the gateway below.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Decision</th>
-                <th>Agent</th>
-                <th>Tool</th>
-                <th>Reason</th>
-                <th>Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <span className={`pill ${pillFor[r.decision][0]}`}>{pillFor[r.decision][1]}</span>
-                  </td>
-                  <td>{r.agent.name}</td>
-                  <td>{r.toolId}</td>
-                  <td>{r.reason ?? "—"}</td>
-                  <td>{timeAgo(r.createdAt)}</td>
-                </tr>
+          {recent.length === 0 ? (
+            <EmptyState icon={<IconRequests />} title="No requests yet" action={<Link className="btn btn-secondary btn-sm" href="/guide#quickstart">Read the quickstart</Link>}>
+              Decisions appear here as soon as an agent calls the gateway.
+            </EmptyState>
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Decision</th><th>Tool</th><th>Agent</th><th className="num">Time</th></tr></thead>
+                <tbody>
+                  {recent.map((r) => (
+                    <tr key={r.id}>
+                      <td><DecisionBadge decision={r.decision} /></td>
+                      <td className="primary"><ToolName id={r.toolId} /></td>
+                      <td>{r.agent.name}</td>
+                      <td className="num nowrap" title={r.createdAt.toISOString()}>{timeAgo(r.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {!setupComplete && (
+          <section className="card">
+            <div className="card-header"><div><h2>Finish setup</h2><p>{setup.filter((s) => s.done).length} of {setup.length} complete</p></div></div>
+            <ul className="setup-list">
+              {setup.map((step) => (
+                <li key={step.label}>
+                  <Link href={step.href} className="setup-item" data-done={step.done || undefined}>
+                    <span className="setup-check" aria-hidden="true">{step.done && <IconCheck size={12} />}</span>
+                    <span>
+                      <span className="setup-title">{step.label}</span>
+                      <span className="setup-detail">{step.detail}</span>
+                    </span>
+                    <span className="sr-only">{step.done ? "(complete)" : "(to do)"}</span>
+                  </Link>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </section>
         )}
-      </section>
-      <section className="panel code">
-        <h2>Try the gateway</h2>
-        <pre>{`POST /api/v1/gateway/evaluate\nAuthorization: Bearer af_demo_7ZrGm5CUhQpVYx9F\n\n{"toolId":"read_internal_document","arguments":{"documentId":"employee-handbook"},"idempotencyKey":"demo-request-001"}`}</pre>
-      </section>
+      </div>
     </>
   );
 }
 
-function Metric({ label, value, note }: { label: string; value: number; note: string }) {
+function Stat({ label, value, note, tone }: { label: string; value: number; note: ReactNode; tone?: "bad" | "warn" }) {
   return (
-    <article className="metric">
-      <p>{label}</p>
-      <strong>{value}</strong>
-      <small>{note}</small>
+    <article className="card stat">
+      <div className="stat-label">{label}</div>
+      <div className={`stat-value ${tone ?? ""}`}>{value.toLocaleString("en-US")}</div>
+      <div className="stat-note">{note}</div>
     </article>
+  );
+}
+
+function OverviewSkeleton() {
+  return (
+    <>
+      <section className="stats" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, i) => (
+          <article key={i} className="card stat"><div className="skeleton" style={{ height: 10, width: 90 }} /><div className="skeleton" style={{ height: 24, width: 50, marginTop: 12 }} /><div className="skeleton" style={{ height: 9, width: 110, marginTop: 10 }} /></article>
+        ))}
+      </section>
+      <TableSkeleton rows={6} cols={4} />
+    </>
   );
 }

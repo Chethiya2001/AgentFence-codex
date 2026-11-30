@@ -1,23 +1,47 @@
+"use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { IconAgent, IconApproval, IconAudit, IconBook, IconKey, IconOverview, IconPolicy, IconRequests } from "@/components/icons";
 
-const navigation = [
-  { href: "/overview", label: "Overview" },
-  { href: "/agents", label: "Agents" },
-  { href: "/api-access", label: "API access" },
-  { href: "/policies", label: "Policies" },
-  { href: "/requests", label: "Requests" },
-  { href: "/approvals", label: "Approvals" },
-  { href: "/audit", label: "Audit" },
+const groups = [
+  {
+    label: "Monitor",
+    items: [
+      { href: "/overview", label: "Overview", icon: IconOverview },
+      { href: "/requests", label: "Requests", icon: IconRequests },
+      { href: "/approvals", label: "Approvals", icon: IconApproval },
+      { href: "/audit", label: "Audit log", icon: IconAudit },
+    ],
+  },
+  {
+    label: "Configure",
+    items: [
+      { href: "/agents", label: "Agents", icon: IconAgent },
+      { href: "/policies", label: "Policies", icon: IconPolicy },
+      { href: "/api-access", label: "API keys", icon: IconKey },
+    ],
+  },
+  {
+    label: "Resources",
+    items: [{ href: "/guide", label: "Documentation", icon: IconBook }],
+  },
 ];
 
-export function ConsoleSidebar({ active }: { active: string }) {
+export function ConsoleNav() {
+  const pathname = usePathname();
   return (
-    <aside>
-      <Link className="brand" href="/">Agent<span>Fence</span></Link>
-      <p>SECURITY OPERATIONS</p>
-      <nav className="consoleNav" aria-label="Security console">
-        {navigation.map((item) => <Link className={item.href === active ? "active" : ""} href={item.href} key={item.href}>{item.label}</Link>)}
-      </nav>
-    </aside>
+    <nav className="sidebar-nav" aria-label="Console">
+      {groups.map((group) => (
+        <div className="nav-group" key={group.label}>
+          <div className="nav-label">{group.label}</div>
+          {group.items.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} className="nav-link" aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}>
+              <Icon />
+              {label}
+            </Link>
+          ))}
+        </div>
+      ))}
+    </nav>
   );
 }

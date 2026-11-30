@@ -1,11 +1,66 @@
-import { ConsoleSidebar } from "@/components/console-sidebar";
+import { Suspense } from "react";
 import { requireUser } from "@/server/auth/session";
 import { db } from "@/server/database/client";
+import { IconPolicy } from "@/components/icons";
+import { Alert, Badge, EmptyState, PageHeader, TableSkeleton } from "@/components/ui";
 
-export const instant = false;
+export const metadata = { title: "Policies · AgentFence" };
 
-export default async function PoliciesPage() {
+export default function PoliciesPage() {
+  return (
+    <>
+      <PageHeader title="Policies" description="Deterministic rules evaluated on every request. Requests that match no allow rule are denied, and a matching deny always wins." />
+      <Suspense fallback={<TableSkeleton rows={4} cols={5} />}>
+        <PoliciesTable />
+      </Suspense>
+    </>
+  );
+}
+
+const effectBadge = {
+  ALLOW: <Badge tone="ok">Allow</Badge>,
+  DENY: <Badge tone="bad">Deny</Badge>,
+  REQUIRE_APPROVAL: <Badge tone="warn">Require approval</Badge>,
+} as const;
+
+async function PoliciesTable() {
   const user = await requireUser("/policies");
   const policies = await db.policy.findMany({ where: { organizationId: user.organizationId }, orderBy: [{ priority: "desc" }, { slug: "asc" }] });
-  return <main className="console"><ConsoleSidebar active="/policies" /><div className="content"><header><div><p className="eyebrow">AUTHORIZATION CONFIGURATION</p><h1>Policies</h1><p className="pageIntro">Current deterministic rules, ordered by priority. Policy editing is not available in this release.</p></div></header><section className="panel">{policies.length === 0 ? <p>No policies are configured. Requests will be denied by default.</p> : <table><thead><tr><th>Policy</th><th>Effect</th><th>Priority</th><th>Scope</th><th>Version</th><th>State</th></tr></thead><tbody>{policies.map((policy) => <tr key={policy.id}><td><strong>{policy.name}</strong><br /><small>{policy.slug}</small></td><td><span className={`pill ${policy.effect === "ALLOW" ? "allow" : policy.effect === "DENY" ? "deny" : "review"}`}>{policy.effect}</span></td><td>{policy.priority}</td><td>{[policy.toolId, policy.classification, policy.destination, policy.requiredPermission].filter(Boolean).join(" · ") || "All requests"}</td><td>{policy.version}</td><td>{policy.enabled ? "Enabled" : "Disabled"}</td></tr>)}</tbody></table>}</section></div></main>;
+
+  return (
+    <div className="stack">
+      <Alert tone="info">Policies are read-only in this release. Precedence: <strong>deny</strong> → <strong>require approval</strong> → <strong>allow</strong> → default deny.</Alert>
+      <div className="card">
+        {policies.length === 0 ? (
+          <EmptyState icon={<IconPolicy />} title="No policies configured">Every request will be denied until an allow policy is added.</EmptyState>
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Policy</th><th>Effect</th><th>Applies to</th><th className="num">Priority</th><th className="num">Version</th><th>State</th></tr></thead>
+              <tbody>
+                {policies.map((policy) => {
+                  const scope = [
+                    policy.toolId && ["tool", policy.toolId],
+                    policy.classification && ["data", policy.classification.toLowerCase()],
+                    policy.destination && ["destination", policy.destination.toLowerCase()],
+                    policy.requiredPermission && ["requires", policy.requiredPermission],
+                  ].filter(Boolean) as [string, string][];
+                  return (
+                    <tr key={policy.id}>
+                      <td className="primary">{policy.name}<span className="sub mono">{policy.slug}</span></td>
+                      <td>{effectBadge[policy.effect]}</td>
+                      <td>{scope.length ? <div className="tags">{scope.map(([k, v]) => <span className="tag" key={k}>{k}: {v}</span>)}</div> : <span className="muted">All requests</span>}</td>
+                      <td className="num">{policy.priority}</td>
+                      <td className="num">v{policy.version}</td>
+                      <td>{policy.enabled ? <Badge tone="ok">Enabled</Badge> : <Badge tone="neutral">Disabled</Badge>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
