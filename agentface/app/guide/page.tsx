@@ -9,6 +9,7 @@ const toc = [
   ["endpoints", "Endpoints"],
   ["responses", "Decisions & status codes"],
   ["approvals", "Approvals"],
+  ["roles", "Roles & access"],
   ["tools", "Available tools"],
   ["idempotency", "Idempotency"],
 ];
@@ -97,6 +98,29 @@ export default function GuidePage() {
           <h2 id="approvals">Approvals</h2>
           <p>When a policy requires approval, the request waits in the <Link className="link" href="/approvals">Approvals</Link> queue for an organization administrator. An approval is bound to the exact normalized arguments that were reviewed and expires after 15 minutes. Agents cannot approve their own requests.</p>
           <Alert tone="info">After approval, call <code>execute</code> again with the <strong>same</strong> idempotency key. A new key creates a new request that must be reviewed again.</Alert>
+
+          <h2 id="roles">Roles & access</h2>
+          <p>Each workspace member is either an <strong>admin</strong> or a <strong>member</strong>. The person who creates the workspace is its first admin, and a workspace always keeps at least one.</p>
+          <div className="card">
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Capability</th><th>Member</th><th>Admin</th></tr></thead>
+                <tbody>
+                  {[
+                    ["View requests, approvals, audit log, agents and policies", true, true],
+                    ["Update own profile, password and sessions", true, true],
+                    ["Approve or reject held requests", false, true],
+                    ["Create and revoke API keys", false, true],
+                    ["Add, remove and change roles of users; reset passwords", false, true],
+                    ["Rename the organization", false, true],
+                  ].map(([label, member, admin]) => (
+                    <tr key={String(label)}><td>{label}</td><td>{member ? "Yes" : "—"}</td><td>{admin ? "Yes" : "—"}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p>All of these checks are enforced on the server and every administrative change is written to the audit log.</p>
 
           <h2 id="tools">Available tools</h2>
           <p>The current release ships with safe mock adapters — no real email is sent and no customer system is modified.</p>

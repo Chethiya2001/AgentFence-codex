@@ -31,6 +31,13 @@ export async function deleteSession() {
   store.delete(SESSION_COOKIE);
 }
 
+/** Ends every session for the user except the one making this request. Returns how many were ended. */
+export async function revokeOtherSessions(userId: string): Promise<number> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const result = await db.session.deleteMany({ where: { userId, ...(token ? { NOT: { tokenHash: hashToken(token) } } : {}) } });
+  return result.count;
+}
+
 export type CurrentUser = { id: string; email: string; name: string | null; role: "ADMIN" | "CLIENT"; organizationId: string; organizationName: string };
 
 /** Returns the signed-in user, or null when the session is missing/expired. Memoized per request. */

@@ -2,10 +2,11 @@ import { Suspense } from "react";
 import { ApiKeyForm } from "@/app/(console)/api-access/api-key-form";
 import { revokeApiKey } from "@/app/(console)/api-access/actions";
 import { requireUser } from "@/server/auth/session";
+import { ConfirmButton } from "@/components/confirm-button";
 import { db } from "@/server/database/client";
 import { formatDate, timeAgo } from "@/components/format";
 import { IconKey } from "@/components/icons";
-import { Badge, EmptyState, PageHeader, TableSkeleton } from "@/components/ui";
+import { Alert, Badge, EmptyState, PageHeader, TableSkeleton } from "@/components/ui";
 
 export const metadata = { title: "API keys · AgentFence" };
 
@@ -13,12 +14,9 @@ export default function ApiAccessPage() {
   return (
     <>
       <PageHeader title="API keys" description="Credentials your agents use to authenticate with the gateway. Keys are hashed at rest and shown only once." />
-      <div className="stack">
-        <ApiKeyForm />
-        <Suspense fallback={<TableSkeleton rows={3} cols={4} />}>
-          <CredentialsTable />
-        </Suspense>
-      </div>
+      <Suspense fallback={<TableSkeleton rows={3} cols={4} />}>
+        <CredentialsTable />
+      </Suspense>
     </>
   );
 }
@@ -32,11 +30,15 @@ async function CredentialsTable() {
     orderBy: { createdAt: "desc" },
   });
 
+  const isAdmin = user.role === "ADMIN";
+
   return (
+    <div className="stack">
+      {isAdmin ? <ApiKeyForm /> : <Alert tone="info">Only organization administrators can create or revoke API keys.</Alert>}
     <section className="card">
       <div className="card-header"><div><h2>Issued keys</h2><p>Revoking a key takes effect immediately for all gateway calls.</p></div></div>
       {credentials.length === 0 ? (
-        <EmptyState icon={<IconKey />} title="No keys issued">Create a key above to connect your first agent.</EmptyState>
+        <EmptyState icon={<IconKey />} title="No keys issued">{isAdmin ? "Create a key above to connect your first agent." : "An administrator can issue keys for your agents."}</EmptyState>
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -53,10 +55,10 @@ async function CredentialsTable() {
                     <td>{active ? <Badge tone="ok">Active</Badge> : revoked ? <Badge tone="bad">Revoked</Badge> : expired ? <Badge tone="neutral">Expired</Badge> : <Badge tone="neutral">Agent inactive</Badge>}</td>
                     <td className="nowrap" title={credential.createdAt.toISOString()}>{formatDate(credential.createdAt)} <span className="muted">· {timeAgo(credential.createdAt)}</span></td>
                     <td>
-                      {active && (
+                      {active && isAdmin && (
                         <form action={revokeApiKey} className="row-actions">
                           <input type="hidden" name="credentialId" value={credential.id} />
-                          <button className="btn btn-danger btn-sm" type="submit">Revoke</button>
+                          <ConfirmButton className="btn btn-danger btn-sm" confirm={`Revoke this key for ${credential.agent.name}? Calls using it will fail immediately.`}>Revoke</ConfirmButton>
                         </form>
                       )}
                     </td>
@@ -68,5 +70,6 @@ async function CredentialsTable() {
         </div>
       )}
     </section>
+    </div>
   );
 }

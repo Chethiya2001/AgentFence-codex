@@ -40,9 +40,9 @@ export async function signup(_state: SignupState, formData: FormData): Promise<S
 
   let userId: string;
   try {
-    // New clients get their own organization; role defaults to CLIENT.
+    // The person who creates a workspace administers it.
     const created = await db.organization.create({
-      data: { name: organization, users: { create: { name, email, passwordHash: await hashPassword(password), role: "CLIENT" } } },
+      data: { name: organization, users: { create: { name, email, passwordHash: await hashPassword(password), role: "ADMIN" } } },
       select: { users: { select: { id: true } } },
     });
     userId = created.users[0].id;

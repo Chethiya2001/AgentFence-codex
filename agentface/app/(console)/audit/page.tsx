@@ -10,7 +10,7 @@ export const metadata = { title: "Audit log · AgentFence" };
 export default function AuditPage() {
   return (
     <>
-      <PageHeader title="Audit log" description="An append-only record of policy decisions, approvals and tool executions. Showing the latest 100 events." />
+      <PageHeader title="Audit log" description="An append-only record of policy decisions, approvals, tool executions and administrative changes. Showing the latest 100 events." />
       <Suspense fallback={<TableSkeleton rows={8} cols={4} />}>
         <AuditTable />
       </Suspense>
@@ -19,7 +19,10 @@ export default function AuditPage() {
 }
 
 const eventTone = (event: string) =>
-  event.includes("DENY") || event.includes("REJECT") ? "bad" : event.includes("APPROVAL") ? "warn" : event.includes("ALLOW") || event.includes("EXECUTED") || event.includes("APPROVED") ? "ok" : "neutral";
+  /DENY|REJECT|REVOKED|REMOVED/.test(event) ? "bad"
+    : /APPROVED|ALLOW|EXECUTED|CREATED/.test(event) ? "ok"
+    : /REQUIRE_APPROVAL|RESET/.test(event) ? "warn"
+    : "neutral";
 
 const eventLabel = (event: string) => event.toLowerCase().replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 

@@ -13,6 +13,7 @@ export async function createApiKey(_state: ApiKeyState, formData: FormData): Pro
   const parsed = agentSchema.safeParse({ name: formData.get("name") });
   if (!parsed.success) return { error: "Enter an agent name between 2 and 80 characters." };
   const user = await requireUser("/api-access");
+  if (user.role !== "ADMIN") return { error: "Only administrators can create API keys." };
   const credential = await createClientCredential(user.organizationId, parsed.data.name);
   revalidatePath("/api-access");
   revalidatePath("/agents");
@@ -24,6 +25,7 @@ export async function revokeApiKey(formData: FormData) {
   const parsed = credentialSchema.safeParse({ credentialId: formData.get("credentialId") });
   if (!parsed.success) return;
   const user = await requireUser("/api-access");
+  if (user.role !== "ADMIN") return;
   await revokeClientCredential(user.organizationId, parsed.data.credentialId);
   revalidatePath("/api-access");
   revalidatePath("/agents");

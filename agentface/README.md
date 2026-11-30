@@ -47,6 +47,12 @@ npm run build
 
 Dashboard users sign in with email + password (scrypt-hashed). Sessions are random tokens stored hashed in the `Session` table and sent as an httpOnly `af_session` cookie (7-day expiry). `proxy.ts` redirects requests without a session cookie away from the console routes (`/overview`, `/requests`, `/approvals`, `/audit`, `/agents`, `/policies`, `/api-access`); each page re-validates the session against the database. Console pages live in the `app/(console)` route group, which provides the shared sidebar layout.
 
+## Roles
+
+Console users are `ADMIN` or `CLIENT` (shown as *member*). Whoever creates a workspace becomes its admin, and a workspace always keeps at least one admin. Admins approve held requests, create/revoke API keys, manage users at `/users` (add with a one-time temporary password, change role, reset password, remove) and rename the organization; everyone can manage their own profile, password and sessions at `/settings`. Role checks are enforced in `server/users/service.ts` and the server actions, and administrative changes are written to the audit log.
+
+Migration `20261130120000_promote_workspace_owners` promotes the earliest user of any organization that has no admin (earlier signups created owners as `CLIENT`). Run `npm run db:migrate` (or `db:deploy`) to apply it.
+
 ## Current scope
 
 The console includes client API-key issuance/revocation, read-only agent, policy, request, and audit views, plus administrator approval review. User management, policy/agent editing, audit filtering/export, rate limiting, and production tool adapters remain to be implemented before production use.
