@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/server/auth/session";
-import { changeRole, createUser, removeUser, resetPassword } from "@/server/users/service";
+import { changeRole, createUser, removeUser, resetPassword, updateUser } from "@/server/users/service";
 
 export type AddUserState = { error?: string; fieldErrors?: Partial<Record<"name" | "email" | "role", string[]>>; created?: { email: string; password: string } };
 export type RowActionState = { error?: string; password?: string; email?: string } | undefined;
@@ -23,6 +23,22 @@ export async function addUserAction(_state: AddUserState, formData: FormData): P
   if (!result.ok) return { error: result.error };
   revalidatePath("/users");
   return { created: { email: parsed.data.email, password: result.password } };
+}
+
+export type EditUserState = { ok?: boolean; error?: string; fieldErrors?: Partial<Record<"name" | "email", string[]>> } | undefined;
+const editSchema = addSchema.pick({ name: true, email: true });
+
+export async function editUserAction(_state: EditUserState, formData: FormData): Promise<EditUserState> {
+  const actor = await requireUser("/users");
+  const userId = idSchema.safeParse(formData.get("userId"));
+  if (!userId.success) return { error: "Invalid request. Refresh and try again." };
+  const parsed = editSchema.safeParse({ name: formData.get("name"), email: formData.get("email") });
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const result = await updateUser(actor, userId.data, parsed.data);
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/users");
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 /** Handles role change, password reset and removal for one row. */

@@ -22,7 +22,6 @@ export async function createApiKey(_state: ApiKeyState, formData: FormData): Pro
   const parsed = agentSchema.safeParse({ name: formData.get("name") });
   if (!parsed.success) return { error: "Enter an agent name between 2 and 80 characters." };
   const user = await requireUser("/api-access");
-  if (user.role !== "ADMIN") return { error: "Only administrators can create API keys." };
   try {
     const credential = await createClientCredential(user.organizationId, parsed.data.name);
     refresh();
@@ -48,7 +47,6 @@ export async function revokeApiKey(id: string): Promise<KeyActionResult> {
   const parsed = credentialId.safeParse(id);
   if (!parsed.success) return { ok: false, error: "Invalid key." };
   const user = await requireUser("/api-access");
-  if (user.role !== "ADMIN") return { ok: false, error: "Only administrators can revoke API keys." };
   const changed = await revokeClientCredential(user.organizationId, parsed.data);
   refresh();
   return changed ? { ok: true } : { ok: false, error: "This key is already revoked or no longer exists." };
@@ -58,7 +56,6 @@ export async function deleteApiKey(id: string): Promise<KeyActionResult> {
   const parsed = credentialId.safeParse(id);
   if (!parsed.success) return { ok: false, error: "Invalid key." };
   const user = await requireUser("/api-access");
-  if (user.role !== "ADMIN") return { ok: false, error: "Only administrators can delete API keys." };
   const deleted = await deleteClientCredential(user.organizationId, parsed.data, user.id);
   refresh();
   return deleted ? { ok: true } : { ok: false, error: "This key no longer exists." };

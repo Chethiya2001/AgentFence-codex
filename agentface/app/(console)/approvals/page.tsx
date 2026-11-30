@@ -26,24 +26,22 @@ async function ApprovalQueue({ searchParams }: { searchParams: PageProps<"/appro
     include: { request: { include: { agent: { select: { name: true } } } } },
     orderBy: { expiresAt: "asc" },
   });
-  const isAdmin = user.role === "ADMIN";
 
   return (
     <div className="stack">
       {params.updated === "1" && <Alert tone="ok">Decision recorded. If approved, the agent can call execute again with the same idempotency key.</Alert>}
       {params.error === "unavailable" && <Alert tone="bad">That approval is no longer pending — it may have expired or been decided by someone else.</Alert>}
       {params.error === "invalid-request" && <Alert tone="bad">The decision could not be processed. Refresh the page and try again.</Alert>}
-      {!isAdmin && <Alert tone="info">You can view the queue, but only organization administrators can approve or reject requests.</Alert>}
 
       <div className="card">
         {approvals.length === 0 ? (
           <EmptyState icon={<IconApproval />} title="Nothing to review">
-            Requests that match a “require approval” policy will wait here until an administrator decides.
+            Requests that match a “require approval” policy will wait here until someone in your workspace decides.
           </EmptyState>
         ) : (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Tool</th><th>Agent</th><th>Arguments</th><th>Expires in</th>{isAdmin && <th className="num">Decision</th>}</tr></thead>
+              <thead><tr><th>Tool</th><th>Agent</th><th>Arguments</th><th>Expires in</th><th className="num">Decision</th></tr></thead>
               <tbody>
                 {approvals.map((approval) => (
                   <tr key={approval.id}>
@@ -51,15 +49,13 @@ async function ApprovalQueue({ searchParams }: { searchParams: PageProps<"/appro
                     <td>{approval.request.agent.name}</td>
                     <td className="args"><code>{JSON.stringify(approval.request.arguments, null, 2)}</code></td>
                     <td className="nowrap" title={approval.expiresAt.toISOString()}>{timeUntil(approval.expiresAt)}</td>
-                    {isAdmin && (
-                      <td>
-                        <form action={decideApprovalAction} className="row-actions">
-                          <input type="hidden" name="approvalId" value={approval.id} />
-                          <button className="btn btn-danger btn-sm" name="decision" value="REJECTED" type="submit">Reject</button>
-                          <button className="btn btn-primary btn-sm" name="decision" value="APPROVED" type="submit">Approve</button>
-                        </form>
-                      </td>
-                    )}
+                    <td>
+                      <form action={decideApprovalAction} className="row-actions">
+                        <input type="hidden" name="approvalId" value={approval.id} />
+                        <button className="btn btn-danger btn-sm" name="decision" value="REJECTED" type="submit">Reject</button>
+                        <button className="btn btn-primary btn-sm" name="decision" value="APPROVED" type="submit">Approve</button>
+                      </form>
+                    </td>
                   </tr>
                 ))}
               </tbody>

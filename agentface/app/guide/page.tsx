@@ -96,7 +96,7 @@ export default function GuidePage() {
           <p>Errors: <code>400</code> for a malformed body, <code>401</code> for a missing, invalid, expired or revoked key.</p>
 
           <h2 id="approvals">Approvals</h2>
-          <p>When a policy requires approval, the request waits in the <Link className="link" href="/approvals">Approvals</Link> queue for an organization administrator. An approval is bound to the exact normalized arguments that were reviewed and expires after 15 minutes. Agents cannot approve their own requests.</p>
+          <p>When a policy requires approval, the request waits in the <Link className="link" href="/approvals">Approvals</Link> queue for anyone in your workspace to review. An approval is bound to the exact normalized arguments that were reviewed and expires after 15 minutes. Agents can never approve their own requests — only signed-in people can.</p>
           <Alert tone="info">After approval, call <code>execute</code> again with the <strong>same</strong> idempotency key. A new key creates a new request that must be reviewed again.</Alert>
 
           <h2 id="roles">Roles & access</h2>
@@ -109,11 +109,12 @@ export default function GuidePage() {
                   {[
                     ["View requests, approvals, audit log, agents and policies", true, true],
                     ["Update own profile, password and sessions", true, true],
-                    ["Approve or reject held requests", false, true],
+                    ["Approve or reject held requests", true, true],
                     ["Copy active API keys", true, true],
-                    ["Create, revoke and delete API keys", false, true],
-                    ["Add, remove and change roles of users; reset passwords", false, true],
-                    ["Rename the organization", false, true],
+                    ["Create, revoke and delete API keys", true, true],
+                    ["See everyone in the workspace", true, true],
+                    ["Add, edit, remove and change roles of users; reset passwords", false, true],
+                    ["Rename the organization", true, true],
                   ].map(([label, member, admin]) => (
                     <tr key={String(label)}><td>{label}</td><td>{member ? "Yes" : "—"}</td><td>{admin ? "Yes" : "—"}</td></tr>
                   ))}

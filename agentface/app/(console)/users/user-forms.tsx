@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { addUserAction, userRowAction, type AddUserState } from "./actions";
+import { useActionState, useState } from "react";
+import { addUserAction, editUserAction, userRowAction, type AddUserState, type EditUserState } from "./actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { CopySecret } from "@/components/copy-secret";
 import { Alert, Badge } from "@/components/ui";
@@ -51,10 +51,38 @@ export function AddUserForm() {
   );
 }
 
-type RowUser = { id: string; name: string; email: string; role: "ADMIN" | "CLIENT"; joined: string; lastSeen: string | null };
+function EditUserForm({ user, onDone }: { user: RowUser; onDone: () => void }) {
+  const [state, action, pending] = useActionState(async (prev: EditUserState, data: FormData) => {
+    const next = await editUserAction(prev, data);
+    if (next?.ok) onDone();
+    return next;
+  }, undefined);
+  const err = (field: "name" | "email") => state?.fieldErrors?.[field]?.join(" ");
 
-export function UserRow({ user, isSelf, isLastAdmin }: { user: RowUser; isSelf: boolean; isLastAdmin: boolean }) {
+  return (
+    <form action={action} className="inline-form" aria-label={`Edit ${user.email}`}>
+      <input type="hidden" name="userId" value={user.id} />
+      <div className="field">
+        <label htmlFor={`edit-name-${user.id}`}>Name</label>
+        <input className="input" id={`edit-name-${user.id}`} name="name" defaultValue={user.name} required minLength={2} maxLength={100} autoFocus aria-invalid={err("name") ? true : undefined} />
+        {err("name") && <p className="field-error">{err("name")}</p>}
+      </div>
+      <div className="field">
+        <label htmlFor={`edit-email-${user.id}`}>Email</label>
+        <input className="input" id={`edit-email-${user.id}`} name="email" type="email" defaultValue={user.email} required aria-invalid={err("email") ? true : undefined} />
+        {err("email") && <p className="field-error">{err("email")}</p>}
+      </div>
+      <button className="btn btn-primary" type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>
+      {state?.error && <div style={{ flexBasis: "100%" }}><Alert tone="bad">{state.error}</Alert></div>}
+    </form>
+  );
+}
+
+type RowUser ={ id: string; name: string; email: string; role: "ADMIN" | "CLIENT"; joined: string; lastSeen: string | null };
+
+export function UserRow({ user, isSelf, isLastAdmin, canManage }: { user: RowUser; isSelf: boolean; isLastAdmin: boolean; canManage: boolean }) {
   const [state, action, pending] = useActionState(userRowAction, undefined);
+  const [editing, setEditing] = useState(false);
   const isAdmin = user.role === "ADMIN";
 
   return (
@@ -67,9 +95,13 @@ export function UserRow({ user, isSelf, isLastAdmin }: { user: RowUser; isSelf: 
         <td>{isAdmin ? <Badge tone="ok">Admin</Badge> : <Badge tone="neutral">Member</Badge>}</td>
         <td className="nowrap">{user.joined}</td>
         <td className="nowrap">{user.lastSeen ?? <span className="muted">Never</span>}</td>
+        {canManage && (
         <td>
           <form action={action} className="row-actions" aria-busy={pending}>
             <input type="hidden" name="userId" value={user.id} />
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing((v) => !v)} aria-expanded={editing} disabled={pending}>
+              {editing ? "Cancel" : "Edit"}
+            </button>
             {isAdmin ? (
               <ConfirmButton
                 className="btn btn-secondary btn-sm"
@@ -104,7 +136,15 @@ export function UserRow({ user, isSelf, isLastAdmin }: { user: RowUser; isSelf: 
             )}
           </form>
         </td>
+        )}
       </tr>
+      {canManage && editing && (
+        <tr className="notice-row">
+          <td colSpan={5}>
+            <EditUserForm user={user} onDone={() => setEditing(false)} />
+          </td>
+        </tr>
+      )}
       {(state?.error || state?.password) && (
         <tr className="notice-row">
           <td colSpan={5}>

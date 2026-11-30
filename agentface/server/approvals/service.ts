@@ -4,9 +4,8 @@ import type { CurrentUser } from "@/server/auth/session";
 
 export type ApprovalDecision = "APPROVED" | "REJECTED";
 
-/** Decides one pending approval for an administrator in the request's organization. */
+/** Decides one pending approval for a signed-in user in the request's organization. */
 export async function decideApproval(reviewer: CurrentUser, approvalId: string, decision: ApprovalDecision): Promise<boolean> {
-  if (reviewer.role !== "ADMIN") return false;
   const approval = await db.approval.findFirst({
     where: { id: approvalId, status: "PENDING", expiresAt: { gt: new Date() }, request: { organizationId: reviewer.organizationId } },
     select: { id: true, requestId: true },

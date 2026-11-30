@@ -24,7 +24,7 @@ const groups = [
   {
     label: "Workspace",
     items: [
-      { href: "/users", label: "Users", icon: IconUsers, adminOnly: true },
+      { href: "/users", label: "Users", icon: IconUsers },
       { href: "/settings", label: "Settings", icon: IconSettings },
     ],
   },

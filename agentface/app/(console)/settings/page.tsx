@@ -41,8 +41,8 @@ async function SettingsContent() {
 
       <section className="card">
         <div className="settings-section">
-          <div><h2>Organization</h2><p>{isAdmin ? "Shown across the console for every member." : "Only admins can rename the organization."}</p></div>
-          <OrganizationForm name={user.organizationName} canEdit={isAdmin} />
+          <div><h2>Organization</h2><p>Shown across the console for everyone in this workspace.</p></div>
+          <OrganizationForm name={user.organizationName} />
         </div>
       </section>
     </div>

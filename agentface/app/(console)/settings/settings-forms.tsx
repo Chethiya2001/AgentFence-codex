@@ -81,16 +81,16 @@ export function SessionsForm({ disabled }: { disabled: boolean }) {
   );
 }
 
-export function OrganizationForm({ name, canEdit }: { name: string; canEdit: boolean }) {
+export function OrganizationForm({ name }: { name: string }) {
   const [state, action, pending] = useActionState(renameOrganizationAction, undefined);
   return (
     <form action={action}>
       <div className="field">
         <label htmlFor="organization">Organization name</label>
-        <input className="input" id="organization" name="organization" defaultValue={name} required minLength={2} maxLength={100} disabled={!canEdit} {...invalid(state, "organization")} />
+        <input className="input" id="organization" name="organization" defaultValue={name} required minLength={2} maxLength={100} {...invalid(state, "organization")} />
         <FieldError state={state} field="organization" />
       </div>
-      {canEdit && <Footer state={state} pending={pending} label="Save" pendingLabel="Saving…" />}
+      <Footer state={state} pending={pending} label="Save" pendingLabel="Saving…" />
     </form>
   );
 }

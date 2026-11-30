@@ -24,9 +24,8 @@ async function audit(tx: Prisma.TransactionClient, actor: CurrentUser, event: st
   await tx.auditEvent.create({ data: { organizationId: actor.organizationId, event, detail, metadata: { actorId: actor.id, ...metadata } } });
 }
 
-/** Members of the actor's organization with their most recent sign-in. Admin only. */
+/** Everyone in the actor's organization with their most recent sign-in. Visible to all members; changes are admin-only. */
 export async function listUsers(actor: CurrentUser) {
-  if (actor.role !== "ADMIN") return null;
   return db.user.findMany({
     where: { organizationId: actor.organizationId },
     select: { id: true, name: true, email: true, role: true, createdAt: true, sessions: { select: { createdAt: true }, orderBy: { createdAt: "desc" }, take: 1 } },
@@ -47,6 +46,25 @@ export async function createUser(actor: CurrentUser, input: { name: string; emai
     throw error;
   }
   return { ok: true, password };
+}
+
+/** Edits another user's (or your own) name and email. Admin only; emails stay globally unique. */
+export async function updateUser(actor: CurrentUser, userId: string, input: { name: string; email: string }): Promise<Result> {
+  if (actor.role !== "ADMIN") return FORBIDDEN;
+  try {
+    return await db.$transaction(async (tx) => {
+      const target = await tx.user.findFirst({ where: { id: userId, organizationId: actor.organizationId }, select: { id: true, email: true, name: true } });
+      if (!target) return NOT_FOUND;
+      if (target.email === input.email && target.name === input.name) return { ok: true };
+      await tx.user.update({ where: { id: target.id }, data: input });
+      const changes = [target.name !== input.name && "name", target.email !== input.email && `email (${target.email} → ${input.email})`].filter(Boolean).join(" and ");
+      await audit(tx, actor, "USER_UPDATED", `Updated ${changes} for ${input.email}`, { userId: target.id });
+      return { ok: true };
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return { ok: false, error: "Another account already uses this email." };
+    throw error;
+  }
 }
 
 export async function changeRole(actor: CurrentUser, userId: string, role: Role): Promise<Result> {
@@ -108,7 +126,6 @@ export async function changePassword(actor: CurrentUser, current: string, next: 
 }
 
 export async function renameOrganization(actor: CurrentUser, name: string): Promise<Result> {
-  if (actor.role !== "ADMIN") return { ok: false, error: "Only administrators can rename the organization." };
   await db.$transaction(async (tx) => {
     await tx.organization.update({ where: { id: actor.organizationId }, data: { name } });
     await audit(tx, actor, "ORGANIZATION_RENAMED", `Organization renamed to ${name}`, {});

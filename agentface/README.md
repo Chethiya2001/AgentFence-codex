@@ -53,10 +53,10 @@ Dashboard users sign in with email + password (scrypt-hashed). Sessions are rand
 
 ## Roles
 
-Console users are `ADMIN` or `CLIENT` (shown as *member*). Whoever creates a workspace becomes its admin, and a workspace always keeps at least one admin. Admins approve held requests, create/revoke API keys, manage users at `/users` (add with a one-time temporary password, change role, reset password, remove) and rename the organization; everyone can manage their own profile, password and sessions at `/settings`. Role checks are enforced in `server/users/service.ts` and the server actions, and administrative changes are written to the audit log.
+Console users are `ADMIN` or `CLIENT` (shown as *member*). Whoever creates a workspace becomes its admin, and a workspace always keeps at least one admin. The only difference between the roles is user management: everyone can see the user list at `/users`, but only admins can change it (add with a one-time temporary password, edit name/email, change role, reset password, remove). Members can do everything else — approve held requests, create/copy/revoke/delete API keys, rename the organization, and manage their own profile, password and sessions at `/settings`. Role checks are enforced in `server/users/service.ts` and the server actions, and administrative changes are written to the audit log.
 
 Migration `20261130120000_promote_workspace_owners` promotes the earliest user of any organization that has no admin (earlier signups created owners as `CLIENT`). Run `npm run db:migrate` (or `db:deploy`) to apply it.
 
 ## Current scope
 
-The console includes client API-key issuance/revocation, read-only agent, policy, request, and audit views, plus administrator approval review. User management, policy/agent editing, audit filtering/export, rate limiting, and production tool adapters remain to be implemented before production use.
+The console includes API-key issuance, copy, revocation and deletion, read-only agent, policy, request, and audit views, approval review, and admin user management. Policy/agent editing, audit filtering/export, rate limiting, and production tool adapters remain to be implemented before production use.

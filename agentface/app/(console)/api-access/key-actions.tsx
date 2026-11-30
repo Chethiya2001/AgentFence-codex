@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { deleteApiKey, revealApiKey, revokeApiKey, type KeyActionResult } from "./actions";
 import { IconCheck } from "@/components/icons";
 
-type Props = { id: string; agentName: string; hint: string | null; canReveal: boolean; isActive: boolean; isAdmin: boolean };
+type Props = { id: string; agentName: string; hint: string | null; canReveal: boolean; isActive: boolean };
 
 /** Key column + row actions. The plaintext key is fetched only on demand and never embedded in the page. */
 export function KeyCell({ hint, revealed }: { hint: string | null; revealed: string | null }) {
@@ -13,7 +13,7 @@ export function KeyCell({ hint, revealed }: { hint: string | null; revealed: str
   return hint ? <code>{hint}</code> : <span className="muted">Not recoverable</span>;
 }
 
-export function KeyRow({ id, agentName, hint, canReveal, isActive, isAdmin, children }: Props & { children: ReactNode }) {
+export function KeyRow({ id, agentName, hint, canReveal, isActive, children }: Props & { children: ReactNode }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [revealed, setRevealed] = useState<string | null>(null);
@@ -79,16 +79,14 @@ export function KeyRow({ id, agentName, hint, canReveal, isActive, isAdmin, chil
                 </button>
               </>
             )}
-            {isAdmin && isActive && (
+            {isActive && (
               <button type="button" className="btn btn-danger btn-sm" disabled={pending} onClick={() => mutate(revokeApiKey, `Revoke the key for ${agentName}? Calls using it will fail immediately. The record stays in the list.`)}>
                 Revoke
               </button>
             )}
-            {isAdmin && (
-              <button type="button" className="btn btn-danger btn-sm" disabled={pending} onClick={() => mutate(deleteApiKey, `Permanently delete this key for ${agentName}? ${isActive ? "It stops working immediately. " : ""}This cannot be undone; the agent and its request history are kept.`)}>
-                Delete
-              </button>
-            )}
+            <button type="button" className="btn btn-danger btn-sm" disabled={pending} onClick={() => mutate(deleteApiKey, `Permanently delete this key for ${agentName}? ${isActive ? "It stops working immediately. " : ""}This cannot be undone; the agent and its request history are kept.`)}>
+              Delete
+            </button>
           </div>
         </td>
       </tr>

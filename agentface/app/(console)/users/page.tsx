@@ -10,7 +10,7 @@ export const metadata = { title: "Users · AgentFence" };
 export default function UsersPage() {
   return (
     <>
-      <PageHeader title="Users" description="People who can sign in to this workspace. Admins can approve requests, manage API keys and manage users; members have read-only access." />
+      <PageHeader title="Users" description="Everyone who can sign in to this workspace. Admins can add, edit, change roles of, reset passwords for and remove users; members can do everything else in the console." />
       <Suspense fallback={<TableSkeleton rows={3} cols={4} />}>
         <UsersContent />
       </Suspense>
@@ -21,13 +21,16 @@ export default function UsersPage() {
 async function UsersContent() {
   const actor = await requireUser("/users");
   const users = await listUsers(actor);
-  if (!users) return <Alert tone="info">Only organization administrators can manage users. Ask an admin in your workspace if you need access changed.</Alert>;
-
+  const canManage = actor.role === "ADMIN";
   const adminCount = users.filter((u) => u.role === "ADMIN").length;
 
   return (
     <div className="stack">
-      <AddUserForm />
+      {canManage ? (
+        <AddUserForm />
+      ) : (
+        <Alert tone="info">You can see everyone in this workspace. Only admins can add, edit or remove users — ask an admin if you need access changed.</Alert>
+      )}
       <section className="card">
         <div className="card-header">
           <div>
@@ -37,7 +40,7 @@ async function UsersContent() {
         </div>
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Name</th><th>Role</th><th>Joined</th><th>Last sign-in</th><th className="num"><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th>Name</th><th>Role</th><th>Joined</th><th>Last sign-in</th>{canManage && <th className="num"><span className="sr-only">Actions</span></th>}</tr></thead>
             <tbody>
               {users.map((user) => (
                 <UserRow
@@ -52,6 +55,7 @@ async function UsersContent() {
                   }}
                   isSelf={user.id === actor.id}
                   isLastAdmin={user.role === "ADMIN" && adminCount <= 1}
+                  canManage={canManage}
                 />
               ))}
             </tbody>

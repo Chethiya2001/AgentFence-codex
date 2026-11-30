@@ -6,7 +6,7 @@ import { requireUser } from "@/server/auth/session";
 import { db } from "@/server/database/client";
 import { formatDate, timeAgo } from "@/components/format";
 import { IconKey } from "@/components/icons";
-import { Alert, Badge, EmptyState, PageHeader, TableSkeleton } from "@/components/ui";
+import { Badge, EmptyState, PageHeader, TableSkeleton } from "@/components/ui";
 
 export const metadata = { title: "API keys · AgentFence" };
 
@@ -29,11 +29,10 @@ async function CredentialsTable() {
     include: { agent: { select: { name: true, status: true } } },
     orderBy: { createdAt: "desc" },
   });
-  const isAdmin = user.role === "ADMIN";
 
   return (
     <div className="stack">
-      {isAdmin ? <ApiKeyForm /> : <Alert tone="info">You can copy active keys. Only organization administrators can create, revoke or delete them.</Alert>}
+      <ApiKeyForm />
       <section className="card">
         <div className="card-header">
           <div>
@@ -42,7 +41,7 @@ async function CredentialsTable() {
           </div>
         </div>
         {credentials.length === 0 ? (
-          <EmptyState icon={<IconKey />} title="No keys issued">{isAdmin ? "Create a key above to connect your first agent." : "An administrator can issue keys for your agents."}</EmptyState>
+          <EmptyState icon={<IconKey />} title="No keys issued">Create a key above to connect your first agent.</EmptyState>
         ) : (
           <div className="table-wrap">
             <table className="table">
@@ -62,7 +61,6 @@ async function CredentialsTable() {
                       hint={hint}
                       canReveal={!revoked && !expired && hint !== null}
                       isActive={!revoked && !expired}
-                      isAdmin={isAdmin}
                     >
                       <td>{active ? <Badge tone="ok">Active</Badge> : revoked ? <Badge tone="bad">Revoked</Badge> : expired ? <Badge tone="neutral">Expired</Badge> : <Badge tone="neutral">Agent inactive</Badge>}</td>
                       <td className="nowrap" title={credential.createdAt.toISOString()}>{formatDate(credential.createdAt)} <span className="muted">· {timeAgo(credential.createdAt)}</span></td>
