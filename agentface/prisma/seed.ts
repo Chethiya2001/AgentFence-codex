@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../server/database/generated/client";
 import { hashPassword } from "../server/auth/password";
+import { encryptApiSecret } from "../server/api-access/secret";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -30,7 +31,9 @@ async function main() {
     create: { id: AGENT_ID, organizationId: ORG_ID, name: "Research Assistant", permissions: ["documents:read", "customers:read", "email:send"] },
   });
   const secretHash = sha256(DEMO_AGENT_SECRET);
-  await db.agentCredential.upsert({ where: { secretHash }, update: {}, create: { agentId: AGENT_ID, secretHash } });
+  // Encrypted copy lets the demo key be copied from the console; skipped if no encryption key is configured.
+  const secretCiphertext = process.env.API_KEY_ENCRYPTION_KEY ? encryptApiSecret(DEMO_AGENT_SECRET) : null;
+  await db.agentCredential.upsert({ where: { secretHash }, update: secretCiphertext ? { secretCiphertext } : {}, create: { agentId: AGENT_ID, secretHash, secretCiphertext } });
 
   const policies = [
     { slug: "deny-confidential-external", priority: 100, effect: "DENY", classification: "CONFIDENTIAL", destination: "EXTERNAL", name: "Block confidential external transfer" },

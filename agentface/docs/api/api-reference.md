@@ -20,7 +20,9 @@ Uses the same request. It invokes a private mock adapter only for `ALLOW`, or fo
 
 ## Client API access
 
-After signing in, a client can open `/api-access` to create an agent credential. AgentFence generates a high-entropy `af_live_` key, stores only its SHA-256 hash, and displays the plaintext value exactly once. The first client key is limited to `read_internal_document`; its organization receives a matching public-document allow policy. Keys can be revoked from the same page and revoked keys immediately fail gateway authentication.
+An administrator can open `/api-access` to create an agent credential. AgentFence generates a high-entropy `af_live_` key and stores two values: a SHA-256 hash, which the gateway uses to authenticate, and an AES-256-GCM ciphertext encrypted with `API_KEY_ENCRYPTION_KEY`, so any member of the organization can copy or show an active key later. Every reveal is recorded as a `CREDENTIAL_REVEALED` audit event. Keys created before this column existed have no ciphertext and cannot be revealed. The first client key is limited to `read_internal_document`; its organization receives a matching public-document allow policy.
+
+Administrators can **revoke** a key (it stays listed as revoked and immediately fails gateway authentication) or **delete** it (the credential row is removed; the agent and its request history are kept). Both are audited.
 
 The registered adapter is still a safe mock. Creating a credential does not grant access to email, customer systems, or any real external provider.
 

@@ -11,6 +11,10 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/postgres"
 # optional, used by the seed
 SEED_ADMIN_EMAIL="admin@agentfence.local"
 SEED_ADMIN_PASSWORD="ChangeMe!2026"
+# required to create API keys: 32 random bytes, base64. Agent keys are stored
+# encrypted with it so they can be copied later. Losing or changing it makes
+# existing keys unrevealable (they keep working for the gateway).
+API_KEY_ENCRYPTION_KEY="<node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\">"
 ```
 
 ```bash

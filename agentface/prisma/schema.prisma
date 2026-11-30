@@ -107,6 +107,8 @@ model AgentCredential {
   agentId    String
   agent      Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
   secretHash String    @unique
+  /// AES-256-GCM ciphertext of the key so it can be revealed later; null for keys created before reveal support.
+  secretCiphertext String?
   expiresAt  DateTime?
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())

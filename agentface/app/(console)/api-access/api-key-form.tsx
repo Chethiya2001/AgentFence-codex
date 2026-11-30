@@ -38,7 +38,7 @@ export function ApiKeyForm() {
         {state.error && <p className="field-error" role="alert" style={{ marginTop: 8 }}>{state.error}</p>}
         {state.secret && (
           <div className="alert alert-ok" role="status" style={{ marginTop: 16, display: "block" }}>
-            <strong>Key created for {state.agentName}.</strong> Copy it now — you won’t be able to see it again.
+            <strong>Key created for {state.agentName}.</strong> You can copy it again any time from the list below.
             <div style={{ display: "flex", gap: 8, marginTop: 10, alignItems: "stretch" }}>
               <code className="kbd-secret" style={{ flex: 1 }}>{state.secret}</code>
               <button type="button" className="btn btn-secondary" style={{ height: "auto" }} onClick={() => copy(state.secret!)}>

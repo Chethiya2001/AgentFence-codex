@@ -37,7 +37,7 @@ export default function GuidePage() {
           <h2 id="quickstart">Quickstart</h2>
           <ol>
             <li><Link className="link" href="/signup">Create a workspace</Link> and sign in to the console.</li>
-            <li>Open <Link className="link" href="/api-access">API keys</Link> and create a key. Copy it — it is shown only once.</li>
+            <li>Open <Link className="link" href="/api-access">API keys</Link> and create a key. You can copy it again from the same page whenever you need it.</li>
             <li>Store it in your agent’s environment, for example as <code>AGENTFENCE_KEY</code>.</li>
             <li>Call <code>evaluate</code> to preview a decision, or <code>execute</code> to run the tool when allowed.</li>
           </ol>
@@ -110,7 +110,8 @@ export default function GuidePage() {
                     ["View requests, approvals, audit log, agents and policies", true, true],
                     ["Update own profile, password and sessions", true, true],
                     ["Approve or reject held requests", false, true],
-                    ["Create and revoke API keys", false, true],
+                    ["Copy active API keys", true, true],
+                    ["Create, revoke and delete API keys", false, true],
                     ["Add, remove and change roles of users; reset passwords", false, true],
                     ["Rename the organization", false, true],
                   ].map(([label, member, admin]) => (
