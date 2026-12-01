@@ -1,6 +1,6 @@
 # AI-assisted development workflows
 
-This file describes how AI coding agents were used to build AgentFence. The Claude Code workflow is described from its recorded session. The section for other agents (such as OpenAI Codex) is a template for the author to complete. Its contents can't be confirmed from the repository alone.
+This file summarizes the AI-assisted workflows recorded for AgentFence. Details are attributed to recorded sessions, screenshots, the implementation timeline, and author statements; missing prompt or review details are called out rather than inferred.
 
 ## Project rules given to every agent
 
@@ -28,19 +28,19 @@ Tasks completed this way: database and migrations, session auth, login, route pr
 
 Guardrails observed: no secrets printed (database URL hosts only, with credentials masked); no commits or pushes unless requested; the harness blocked a too-broad process-kill command, which was replaced with one that stopped only the test server's port.
 
-## Workflow B: OpenAI Codex (GPT-5.6-Luna)
+## Workflow B: OpenAI Codex
 
-Commits 1 and 4–10 in the [timeline](implementation-timeline.md) were produced with **OpenAI Codex using GPT-5.6-Luna** (author statement, 2026-12-01). This matches the previous evidence notes (2026-11-30), which used Windows `npm.cmd` commands from Codex's local environment.
+The [implementation timeline](implementation-timeline.md) attributes commits 1 and 4–10 to **OpenAI Codex using GPT-5.6-Luna**, based on the author's statement (2026-12-01). The timeline attributes commit 3 (`1180047`) to Codex with the UI model label **"5.6 Terra Light"**, based on screenshots. These model labels are recorded as stated; the evidence does not establish that they refer to the same model.
 
-**Confirmed by screenshot** (`evidence/agent.png`, `evidence/agent.md file make.png`): OpenAI Codex in the VS Code extension ("Codex" tab, "Work locally", model shown as "5.6 Terra Light") generated `AGENTS.md`. The prompt was a structured spec: title, 200–400 words, required sections, tone. Codex worked for 56 s, produced a 354-word guide, ran `git diff --check`, and left an unrelated `package-lock.json` change alone. The author then reviewed it.
+**Confirmed by screenshot** (`evidence/agent.png`, `evidence/agent.md file make.png`): OpenAI Codex in the VS Code extension ("Codex" tab, "Work locally", model shown as "5.6 Terra Light") generated `AGENTS.md`. The prompt was a structured spec: title, 200–400 words, required sections, and tone. Codex worked for 56 seconds, produced a 354-word guide, reported `git diff --check` passed, and left an unrelated `package-lock.json` change untouched. The author reviewed the result.
 
-Remaining commits:
+**Recorded scope and verification:** Codex contributions include the initial scaffold and policy engine, console and gateway features, user/role management, rate limiting, tests, and security improvements (see the [timeline](implementation-timeline.md) and [major contributions](major-code-contributions.md)). Previous evidence notes report `npm.cmd test`, `npm.cmd run lint`, and `npm.cmd run build` for changes in that workflow; consolidated results are in [test evidence](../04-testing-and-debugging/test-evidence.md) and [verification results](../05-security-and-quality/verification-results.md).
 
-- **Tool and model:** OpenAI Codex (VS Code extension), GPT-5.6-Luna
-- **Tasks / commits:** `db11d8f` (initial scaffold), `25b76cd`–`5dfdbfa` (console pages, API keys, approvals, UI, users and roles, rate limiting, test suite, security review notes)
-- **How tasks were prompted** (issue-style prompts, step plans, …): …
-- **How output was verified** (tests, lint, build, manual review): from the previous notes, every change ran `npm.cmd test`, `npm.cmd run lint` and `npm.cmd run build`.
-- **Human review and corrections made:** …
+**Evidence gaps:** Full Codex prompts and per-commit human review/corrections are not preserved for every contribution. The model used for the screenshot-confirmed `AGENTS.md` task is recorded using the screenshot's UI label and is not silently equated with GPT-5.6-Luna.
+
+## Claude Code contributions
+
+The [implementation timeline](implementation-timeline.md) attributes commit `19b24b5` and commit `d8ce68d` to **Claude Code (Claude Opus 5.5)**. It also attributes the evidence-pack restructuring to Claude Code (Claude Opus 5.5). The workflow and verification approach for those tasks is summarized above; the production Vercel redeploy remains pending in [debugging history](../04-testing-and-debugging/debugging-history.md).
 
 ## Human role (all workflows)
 

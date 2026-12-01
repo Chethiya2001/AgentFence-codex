@@ -1,19 +1,16 @@
 # Model Usage Register
 
-This register documents the AI tools and models used to develop AgentFence, their contributions, and how their outputs were checked.
-
-All AI-assisted development entries below are attributed to **OpenAI Codex using GPT-5.6-Luna**, based on the author's statement.
+This register records the AI tools and model labels attributed to AgentFence work, along with the available verification evidence. Attribution is based on the implementation timeline, recorded sessions, screenshots, and author statements; these sources do not provide a complete prompt or review log for every change.
 
 ## Register
 
-| # | Date | Tool / Interface | Model | Task | Output (commits / files) | Verification | Human Review | Source |
+| # | Date | Tool / Interface | Model as recorded | Task | Output (commits / files) | Verification evidence | Source |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 2026-11-29 | OpenAI Codex (VS Code extension) | GPT-5.6-Luna | Initial scaffold, policy engine, in-memory gateway, landing page | `db11d8f` | Not recorded | Committed by author | Author statement (2026-12-01) |
-| 2 | 2026-11-29 | OpenAI Codex (VS Code extension) | GPT-5.6-Luna | PostgreSQL integration, database migrations, DB-backed gateway and seed data | `prisma/*`, `prisma.config.ts`, `server/database/client.ts`, `server/gateway/service.ts` | Record actual Prisma validation, generation, migration, type-check, build and runtime results | Author review and commit | Author statement |
-| 3 | 2026-11-29 | OpenAI Codex (VS Code extension) | GPT-5.6-Luna | Dashboard authentication, sessions, login page, protected overview and authorization | `server/auth/*`, `app/login/*`, `proxy.ts`, `app/overview/page.tsx` | Record actual redirect, session, forged-cookie and password-verification results | Author review | Author statement |
-| 4 | 2026-11-29 | OpenAI Codex (VS Code extension) | GPT-5.6-Luna | Self-service signup, validation, user creation and role management | `app/signup/*` | Record actual validation, successful signup and duplicate-account test results | Author review | Author statement |
-| 5 | 2026-11-30 14:49 | OpenAI Codex (VS Code extension, "Codex" tab, "Work locally") | GPT-5.6-Luna | Generate `AGENTS.md` contributor guide covering project structure, commands, coding style, testing and contribution rules | `AGENTS.md`, 354 words; most likely associated with `1180047`  | Codex reported `git diff --check` passed and left the unrelated `package-lock.json` change untouched | Author reviewed and committed | Screenshots `evidence/agent.png`, `evidence/agent.md file make.png` |
-| 6 | 2026-11-30 – 2026-12-01 | OpenAI Codex (VS Code extension) | GPT-5.6-Luna | Console pages, API keys, approvals, users and roles, UI redesign, rate limiting, test suite and security review notes | `1180047`–`5dfdbfa` | Previous notes record `npm.cmd test`, `lint` and `build` for each change | Author reviewed and committed | Author statement (2026-12-01) |
+| 1 | 2026-11-29 | OpenAI Codex (VS Code extension) | GPT-5.6-Luna | Initial scaffold, policy engine, in-memory gateway, landing page | `db11d8f` | Per-commit verification not recorded | Author statement (2026-12-01); see [timeline](../03-codex-implementation/implementation-timeline.md) |
+| 2 | 2026-11-29 | Claude Code | Claude Opus 5.5 | PostgreSQL integration, migrations, DB-backed gateway and seed; session auth, login, signup | `19b24b5` | Recorded Prisma checks, migrations, build and runtime checks are summarized in [test evidence](../04-testing-and-debugging/test-evidence.md) | Recorded session/workflow; per-file review details not captured | [Timeline](../03-codex-implementation/implementation-timeline.md), [workflow](../03-codex-implementation/codex-workflows.md) |
+| 3 | 2026-11-30 | OpenAI Codex (VS Code extension, "Work locally") | "5.6 Terra Light" (screenshot UI label) | Generate `AGENTS.md` contributor guide | `AGENTS.md`; associated with `1180047` in the timeline | Screenshot records a 354-word guide and `git diff --check`; author reviewed it | Author review recorded | `evidence/agent.png`, `evidence/agent.md file make.png`; [timeline](../03-codex-implementation/implementation-timeline.md) |
+| 4 | 2026-11-30 – 2026-12-01 | OpenAI Codex (VS Code extension) | GPT-5.6-Luna | Console pages, API keys, approvals, UI, users/roles, rate limiting, tests and security improvements | `25b76cd`–`5dfdbfa` | Prior notes report `npm.cmd test`, `npm.cmd run lint`, and `npm.cmd run build`; consolidated outcomes in [test evidence](../04-testing-and-debugging/test-evidence.md) and [verification results](../05-security-and-quality/verification-results.md) | Per-commit review details not fully recorded | Author statement (2026-12-01); [timeline](../03-codex-implementation/implementation-timeline.md) |
+| 5 | 2026-12-01 | Claude Code | Claude Opus 5.5 | Vercel readiness changes and evidence-pack restructuring | `d8ce68d`; this evidence pack | Clean build simulation recorded as passing; successful Vercel redeploy remains pending | Recorded session/workflow; per-file review details not captured | [Timeline](../03-codex-implementation/implementation-timeline.md), [debugging history](../04-testing-and-debugging/debugging-history.md) |
 
 ## Usage Principles Applied
 
@@ -27,7 +24,9 @@ All AI-assisted development entries below are attributed to **OpenAI Codex using
 
 | Model | Usage |
 |---|---|
-| GPT-5.6-Luna | AgentFence architecture, planning, implementation, database integration, policy engine, gateway, dashboard, testing, debugging and security improvements |
+| GPT-5.6-Luna | Codex contributions attributed by author statement: initial scaffold and policy engine, then console, gateway and security improvements |
+| "5.6 Terra Light" | Model label shown in the Codex screenshot for the `AGENTS.md` task; not assumed to be the same as GPT-5.6-Luna |
+| Claude Opus 5.5 | Claude Code contributions attributed in the implementation timeline: database/auth work, Vercel readiness, and evidence-pack restructuring |
 
 
 
