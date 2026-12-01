@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { Alert, DecisionBadge } from "@/components/ui";
+import { siteUrl } from "@/server/site-url";
 
 export const metadata = { title: "Documentation · AgentFence" };
 
@@ -9,6 +10,7 @@ const toc = [
   ["endpoints", "Endpoints"],
   ["responses", "Decisions & status codes"],
   ["approvals", "Approvals"],
+  ["roles", "Roles & access"],
   ["tools", "Available tools"],
   ["idempotency", "Idempotency"],
 ];
@@ -36,11 +38,11 @@ export default function GuidePage() {
           <h2 id="quickstart">Quickstart</h2>
           <ol>
             <li><Link className="link" href="/signup">Create a workspace</Link> and sign in to the console.</li>
-            <li>Open <Link className="link" href="/api-access">API keys</Link> and create a key. Copy it — it is shown only once.</li>
+            <li>Open <Link className="link" href="/api-access">API keys</Link> and create a key. You can copy it again from the same page whenever you need it.</li>
             <li>Store it in your agent’s environment, for example as <code>AGENTFENCE_KEY</code>.</li>
             <li>Call <code>evaluate</code> to preview a decision, or <code>execute</code> to run the tool when allowed.</li>
           </ol>
-          <pre className="code-block">{`curl -X POST http://localhost:3000/api/v1/gateway/execute \\
+          <pre className="code-block">{`curl -X POST ${siteUrl()}/api/v1/gateway/execute \\
   -H "Authorization: Bearer $AGENTFENCE_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -92,11 +94,36 @@ export default function GuidePage() {
               </table>
             </div>
           </div>
-          <p>Errors: <code>400</code> for a malformed body, <code>401</code> for a missing, invalid, expired or revoked key.</p>
+          <p>Errors: <code>400</code> for a malformed body or invalid tool arguments, <code>401</code> for a missing, invalid, expired or revoked key, <code>409</code> if an idempotency key is reused with different parameters, and <code>429</code> when rate limited.</p>
 
           <h2 id="approvals">Approvals</h2>
-          <p>When a policy requires approval, the request waits in the <Link className="link" href="/approvals">Approvals</Link> queue for an organization administrator. An approval is bound to the exact normalized arguments that were reviewed and expires after 15 minutes. Agents cannot approve their own requests.</p>
+          <p>When a policy requires approval, the request waits in the <Link className="link" href="/approvals">Approvals</Link> queue for anyone in your workspace to review. An approval is bound to the exact normalized arguments that were reviewed and expires after 15 minutes. Agents can never approve their own requests — only signed-in people can.</p>
           <Alert tone="info">After approval, call <code>execute</code> again with the <strong>same</strong> idempotency key. A new key creates a new request that must be reviewed again.</Alert>
+
+          <h2 id="roles">Roles & access</h2>
+          <p>Each workspace member is either an <strong>admin</strong> or a <strong>member</strong>. The person who creates the workspace is its first admin, and a workspace always keeps at least one.</p>
+          <div className="card">
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Capability</th><th>Member</th><th>Admin</th></tr></thead>
+                <tbody>
+                  {[
+                    ["View requests, approvals, audit log, agents and policies", true, true],
+                    ["Update own profile, password and sessions", true, true],
+                    ["Approve or reject held requests", true, true],
+                    ["Copy active API keys", true, true],
+                    ["Create, revoke and delete API keys", true, true],
+                    ["See everyone in the workspace", true, true],
+                    ["Add, edit, remove and change roles of users; reset passwords", false, true],
+                    ["Rename the organization", true, true],
+                  ].map(([label, member, admin]) => (
+                    <tr key={String(label)}><td>{label}</td><td>{member ? "Yes" : "—"}</td><td>{admin ? "Yes" : "—"}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p>All of these checks are enforced on the server and every administrative change is written to the audit log.</p>
 
           <h2 id="tools">Available tools</h2>
           <p>The current release ships with safe mock adapters — no real email is sent and no customer system is modified.</p>

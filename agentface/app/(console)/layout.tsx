@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { ConsoleNav } from "@/components/console-sidebar";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { UserMenu, UserMenuFallback } from "@/components/user-menu";
+import { RoleAwareNav, UserMenu, UserMenuFallback } from "@/components/user-menu";
 
 /**
  * Static console chrome. The session read lives inside <Suspense> so the shell
@@ -20,7 +20,7 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
             <Suspense fallback={null}><UserMenu compact /></Suspense>
           </div>
         </div>
-        <ConsoleNav />
+        <Suspense fallback={<ConsoleNav />}><RoleAwareNav /></Suspense>
         <div className="sidebar-footer">
           <div style={{ display: "flex", justifyContent: "flex-end", padding: "0 4px 6px" }}><ThemeToggle /></div>
           <Suspense fallback={<UserMenuFallback />}><UserMenu /></Suspense>

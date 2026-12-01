@@ -8,7 +8,7 @@ This is a Next.js App Router application for the AgentFence security gateway. Ro
 
 - `npm run dev` starts the local Next.js development server.
 - `npm run lint` runs ESLint with the Next.js and TypeScript configurations.
-- `npm test` executes the Node test suite in `tests/policy-engine.test.mjs`.
+- `npm test` executes the Node test suite (`tsx --test tests/**/*.test.ts`).
 - `npm run build` generates the Prisma client and creates a production build; run it before opening a PR.
 - `npm run db:migrate` creates and applies local Prisma migrations; use `npm run db:deploy` for committed migrations in deployment environments.
 - `npm run db:seed` creates the idempotent local demo data.

@@ -17,6 +17,8 @@ export async function decideApprovalAction(formData: FormData) {
   const user = await requireUser("/approvals");
   const changed = await decideApproval(user, parsed.data.approvalId, parsed.data.decision);
   revalidatePath("/approvals");
+  revalidatePath("/requests");
+  revalidatePath("/audit");
   revalidatePath("/overview");
   redirect(changed ? "/approvals?updated=1" : "/approvals?error=unavailable");
 }

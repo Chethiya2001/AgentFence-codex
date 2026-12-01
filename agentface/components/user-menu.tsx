@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { logout } from "@/app/login/actions";
+import { ConsoleNav } from "@/components/console-sidebar";
 import { initials } from "@/components/format";
 import { IconLogout } from "@/components/icons";
 import { getCurrentUser } from "@/server/auth/session";
@@ -19,11 +21,13 @@ export async function UserMenu({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="user-chip">
-      <span className="avatar" aria-hidden="true">{initials(display)}</span>
-      <div className="user-meta">
-        <strong title={display}>{display}</strong>
-        <span title={user.organizationName}>{user.organizationName} · {user.role === "ADMIN" ? "Admin" : "Member"}</span>
-      </div>
+      <Link href="/settings" className="user-link" title="Account settings">
+        <span className="avatar" aria-hidden="true">{initials(display)}</span>
+        <span className="user-meta">
+          <strong>{display}</strong>
+          <span>{user.organizationName} · {user.role === "ADMIN" ? "Admin" : "Member"}</span>
+        </span>
+      </Link>
       {signOut}
     </div>
   );
@@ -36,4 +40,10 @@ export function UserMenuFallback() {
       <div className="user-meta"><div className="skeleton" style={{ height: 10, width: "70%" }} /><div className="skeleton" style={{ height: 8, width: "50%", marginTop: 6 }} /></div>
     </div>
   );
+}
+
+/** Navigation with admin-only items resolved from the session. Render inside <Suspense>. */
+export async function RoleAwareNav() {
+  const user = await getCurrentUser();
+  return <ConsoleNav isAdmin={user?.role === "ADMIN"} />;
 }

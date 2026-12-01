@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconAgent, IconApproval, IconAudit, IconBook, IconKey, IconOverview, IconPolicy, IconRequests } from "@/components/icons";
+import { IconAgent, IconApproval, IconAudit, IconBook, IconKey, IconOverview, IconPolicy, IconRequests, IconSettings, IconUsers } from "@/components/icons";
 
 const groups = [
   {
@@ -22,19 +22,26 @@ const groups = [
     ],
   },
   {
+    label: "Workspace",
+    items: [
+      { href: "/users", label: "Users", icon: IconUsers },
+      { href: "/settings", label: "Settings", icon: IconSettings },
+    ],
+  },
+  {
     label: "Resources",
     items: [{ href: "/guide", label: "Documentation", icon: IconBook }],
   },
 ];
 
-export function ConsoleNav() {
+export function ConsoleNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
   return (
     <nav className="sidebar-nav" aria-label="Console">
       {groups.map((group) => (
         <div className="nav-group" key={group.label}>
           <div className="nav-label">{group.label}</div>
-          {group.items.map(({ href, label, icon: Icon }) => (
+          {group.items.filter((item) => isAdmin || !("adminOnly" in item && item.adminOnly)).map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} className="nav-link" aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}>
               <Icon />
               {label}

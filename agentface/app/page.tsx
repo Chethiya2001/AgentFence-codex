@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { IconArrowRight, IconCheck, IconFingerprint, IconLock, IconPolicy } from "@/components/icons";
+import { IconAgent, IconArrowRight, IconAudit, IconCheck, IconFingerprint, IconLock, IconPolicy } from "@/components/icons";
+import { LogoMark } from "@/components/logo";
 import { DecisionBadge } from "@/components/ui";
 
 const sample = [
@@ -11,17 +12,27 @@ const sample = [
 ] as const;
 
 const features = [
-  { icon: IconFingerprint, title: "Verified agent identity", body: "Each call carries a revocable API key. Keys are hashed at rest, and revoked or expired keys fail immediately." },
+  { icon: IconFingerprint, title: "Verified agent identity", body: "Each call carries a revocable API key. Keys are encrypted at rest, and revoked or expired keys fail immediately." },
   { icon: IconPolicy, title: "Policy the model can’t argue with", body: "Rules are evaluated in code, outside the LLM. No match means deny, and an explicit deny always wins." },
   { icon: IconLock, title: "Approval bound to exact arguments", body: "Sensitive actions wait for a human. An approval covers only the request that was reviewed — nothing else." },
 ];
 
-const steps = [
-  ["Authenticate", "The bearer key is resolved to a registered, active agent."],
-  ["Normalize", "Arguments are validated and canonicalized, then hashed."],
-  ["Evaluate", "Policies run against trusted, server-derived context."],
-  ["Review", "If a policy requires it, a person approves or rejects."],
-  ["Execute & record", "Only the evaluated arguments reach the tool. Every step is audited."],
+const checks = [
+  ["Who is asking?", "Only agents you’ve registered, using a valid key, get through."],
+  ["What do they want to do?", "AgentFence works out the tool, the data involved and where it’s going itself — it doesn’t take the agent’s word for it."],
+  ["Do your rules allow it?", "Your policies decide. If no rule allows it, the answer is no."],
+];
+
+const outcomes = [
+  { tone: "ok", label: "Allowed", title: "The action runs", body: "Your agent gets the result straight away.", example: "Reading a public company document" },
+  { tone: "warn", label: "Needs approval", title: "It waits for your team", body: "A team member sees exactly what the agent wants to do, then approves or rejects it.", example: "Emailing someone outside the company" },
+  { tone: "bad", label: "Blocked", title: "The action never happens", body: "Your systems are never touched, and the agent is told no.", example: "Sending confidential customer data externally" },
+] as const;
+
+const onboarding = [
+  ["Create your workspace", "Sign up in a minute. You become the workspace admin and can invite your team."],
+  ["Connect your agent", "Create an API key, then have your agent send its tool requests to AgentFence instead of calling your systems directly."],
+  ["Stay in control", "Approve held actions, see every decision in the audit log, and switch off an agent’s access instantly."],
 ];
 
 export default function Home() {
@@ -85,14 +96,82 @@ export default function Home() {
 
         <section className="section" id="how-it-works" aria-labelledby="how">
           <div className="section-head">
-            <span className="kicker">Request lifecycle</span>
-            <h2 id="how">What happens on every call</h2>
+            <span className="kicker">How it works</span>
+            <h2 id="how">AgentFence checks every action before your AI agent takes it</h2>
+            <p>
+              Instead of calling your systems directly, your agent asks AgentFence first. AgentFence checks the request
+              against the rules you set, then lets it through, holds it for a person to approve, or blocks it.
+            </p>
           </div>
-          <ol className="flow">
-            {steps.map(([title, body]) => (
-              <li key={title}><h3>{title}</h3><p>{body}</p></li>
-            ))}
-          </ol>
+
+          <div className="hiw" role="group" aria-label="How a request flows through AgentFence">
+            <div className="hiw-col hiw-agent">
+              <p className="hiw-step"><span>1</span>Your agent asks</p>
+              <div className="card hiw-node">
+                <span className="feature-icon"><IconAgent size={18} /></span>
+                <h3>Your AI agent</h3>
+                <p>Wants to use one of your tools — read a file, look up a customer, send an email.</p>
+                <div className="hiw-ask">
+                  <span>Request</span>
+                  “Email the customer list to partner@example.com”
+                </div>
+              </div>
+            </div>
+
+            <div className="hiw-arrow hiw-arrow-1" aria-hidden="true" />
+
+            <div className="hiw-col hiw-gate-col">
+              <p className="hiw-step"><span>2</span>AgentFence checks it</p>
+              <div className="card hiw-node hiw-gate">
+                <div className="hiw-gate-head">
+                  <LogoMark size={22} />
+                  <h3>AgentFence</h3>
+                </div>
+                <ol className="hiw-checks">
+                  {checks.map(([title, body]) => (
+                    <li key={title}><strong>{title}</strong><span>{body}</span></li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+
+            <div className="hiw-arrow hiw-arrow-2" aria-hidden="true" />
+
+            <div className="hiw-col hiw-outcomes-col">
+              <p className="hiw-step hiw-step-3"><span>3</span>You get a decision</p>
+              <div className="hiw-outcomes">
+                {outcomes.map((o) => (
+                  <div className={`card hiw-outcome hiw-${o.tone}`} key={o.label}>
+                    <span className="hiw-stub" aria-hidden="true" />
+                    <span className={`badge badge-${o.tone}`}>{o.label}</span>
+                    <h3>{o.title}</h3>
+                    <p>{o.body}</p>
+                    <p className="hiw-example">Example: {o.example}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <p className="hiw-footnote">
+            <IconAudit size={15} />
+            Every request and decision is recorded in your audit log, so you can always see what your agents did and why.
+          </p>
+
+          <div className="hiw-start">
+            <h3>Get started in three steps</h3>
+            <ol className="hiw-steps">
+              {onboarding.map(([title, body], i) => (
+                <li key={title}>
+                  <span className="hiw-num" aria-hidden="true">{i + 1}</span>
+                  <div><strong>{title}</strong><p>{body}</p></div>
+                </li>
+              ))}
+            </ol>
+            <p className="hiw-eng">
+              Engineers: the <Link className="link" href="/guide">documentation</Link> covers the full request lifecycle and API.
+            </p>
+          </div>
         </section>
 
         <section className="section" aria-labelledby="integrate">

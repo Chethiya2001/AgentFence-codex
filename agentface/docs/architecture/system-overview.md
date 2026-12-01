@@ -12,4 +12,4 @@ flowchart LR
  Adapter --> Audit
 ```
 
-The gateway stores requests, decisions, approval state, and audit events in PostgreSQL. The dashboard provides overview, agents, policies, requests, approvals, and audit views. These views are tenant-scoped and read-only except for administrator approval decisions. Registered adapters remain mock-only; no route accepts direct adapter invocation.
+The gateway stores requests, decisions, approval state, and audit events in PostgreSQL. The dashboard provides overview, agents, policies, requests, approvals, users, settings, and audit views. These views are tenant-scoped and include approval decisions, policy management (create/toggle/delete/simulate), agent status and permission updates, API key management, and admin-only user management. Registered adapters remain mock-only; no route accepts direct adapter invocation.

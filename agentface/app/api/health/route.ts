@@ -1,7 +1,6 @@
+import { db } from "@/server/database/client";
+import { checkHealth } from "@/server/health";
+
 export async function GET() {
-  return Response.json({
-    status: "ok",
-    service: "agentfence",
-    timestamp: new Date().toISOString(),
-  });
+  return checkHealth(() => db.$queryRawUnsafe("SELECT 1"));
 }
