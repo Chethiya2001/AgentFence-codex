@@ -43,6 +43,30 @@ npm run lint
 npm run build
 ```
 
+## Deploy to Vercel
+
+1. **Import the repo** in Vercel and set **Root Directory** to `agentface` (the app is not at the repo root). The framework is detected as Next.js; leave the build command at its default. Vercel runs the `vercel-build` script (`prisma generate && prisma migrate deploy && next build`), so pending migrations are applied on every deploy.
+2. **Use Supabase pooler URLs.** The direct host `db.<ref>.supabase.co` is IPv6-only and unreachable from Vercel. In Supabase → *Connect*, copy:
+   - **Transaction pooler** (port `6543`) → `DATABASE_URL` (used by the app at runtime)
+   - **Session pooler** (port `5432`) → `DIRECT_URL` (used by `prisma migrate deploy`)
+3. **Set environment variables** (Production, and Preview if you use it):
+
+   | Variable | Required | Notes |
+   | --- | --- | --- |
+   | `DATABASE_URL` | yes | Transaction pooler URL, add `?sslmode=require` |
+   | `DIRECT_URL` | yes | Session pooler URL, add `?sslmode=require` |
+   | `API_KEY_ENCRYPTION_KEY` | yes | 32 random bytes, base64. Reuse your existing value so stored keys stay copyable |
+   | `APP_URL` | recommended | e.g. `https://agentfence.example.com`; falls back to the Vercel domain |
+   | `DATABASE_POOL_MAX` | no | Connections per function instance (default 3 on Vercel) |
+
+   Don't set `SEED_*` in production. Preview deployments share whichever database you point them at, and their builds run migrations too: give Preview a separate database, or leave its variables unset.
+4. **Pick a function region** near your Supabase region (Project → Settings → Functions) to keep query latency low.
+5. **Deploy**, then check `https://<your-domain>/api/health` returns `"database":"ok"` and create your first workspace at `/signup`.
+
+Notes for production:
+- Rate limiting is in-memory per function instance. On Vercel it reduces abuse but is not a global limit; use the Vercel Firewall or a shared store (e.g. Upstash Redis) for strict limits.
+- Only run `npm run db:seed` against production if you want the demo org and its public demo agent key (`af_demo_…`). If you do, revoke that key afterwards.
+
 ## Implemented gateway API
 
 `POST /api/v1/gateway/evaluate` and `POST /api/v1/gateway/execute` accept a bearer agent credential and JSON `{ toolId, arguments, idempotencyKey }`. Credentials, agent permissions, policies, requests, approvals and audit events are stored in PostgreSQL. The evaluator is pure TypeScript and defaults to deny; a matching deny always wins. See [documentation](docs/README.md).

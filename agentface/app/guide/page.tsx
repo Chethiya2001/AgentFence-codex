@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { Alert, DecisionBadge } from "@/components/ui";
+import { siteUrl } from "@/server/site-url";
 
 export const metadata = { title: "Documentation · AgentFence" };
 
@@ -41,7 +42,7 @@ export default function GuidePage() {
             <li>Store it in your agent’s environment, for example as <code>AGENTFENCE_KEY</code>.</li>
             <li>Call <code>evaluate</code> to preview a decision, or <code>execute</code> to run the tool when allowed.</li>
           </ol>
-          <pre className="code-block">{`curl -X POST http://localhost:3000/api/v1/gateway/execute \\
+          <pre className="code-block">{`curl -X POST ${siteUrl()}/api/v1/gateway/execute \\
   -H "Authorization: Bearer $AGENTFENCE_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{

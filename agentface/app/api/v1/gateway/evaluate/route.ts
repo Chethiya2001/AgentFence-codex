@@ -1,8 +1,6 @@
 import { evaluate } from "@/server/gateway/service";
 import { clientIpFromHeaders, gatewayRateLimiter } from "@/server/security/rate-limit";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   const ip = clientIpFromHeaders(request.headers);
   const limit = gatewayRateLimiter.check(`gateway:evaluate:${ip}`);
