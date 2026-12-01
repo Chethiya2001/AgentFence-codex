@@ -93,7 +93,7 @@ export default function GuidePage() {
               </table>
             </div>
           </div>
-          <p>Errors: <code>400</code> for a malformed body, <code>401</code> for a missing, invalid, expired or revoked key.</p>
+          <p>Errors: <code>400</code> for a malformed body or invalid tool arguments, <code>401</code> for a missing, invalid, expired or revoked key, <code>409</code> if an idempotency key is reused with different parameters, and <code>429</code> when rate limited.</p>
 
           <h2 id="approvals">Approvals</h2>
           <p>When a policy requires approval, the request waits in the <Link className="link" href="/approvals">Approvals</Link> queue for anyone in your workspace to review. An approval is bound to the exact normalized arguments that were reviewed and expires after 15 minutes. Agents can never approve their own requests — only signed-in people can.</p>

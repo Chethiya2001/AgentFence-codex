@@ -6,9 +6,14 @@ import { IconCheck } from "@/components/icons";
 
 const initialState: ApiKeyState = {};
 
-export function ApiKeyForm() {
+export function ApiKeyForm({
+  agents = [],
+}: {
+  agents?: { id: string; name: string }[];
+}) {
   const [state, action, pending] = useActionState(createApiKey, initialState);
   const [copied, setCopied] = useState<string | null>(null);
+  const [selectedAgent, setSelectedAgent] = useState("");
 
   async function copy(secret: string) {
     try {
@@ -24,16 +29,57 @@ export function ApiKeyForm() {
       <div className="card-header">
         <div>
           <h2>Create a key</h2>
-          <p>Registers a new agent with access to <code className="tag">read_internal_document</code> only. Permissions are managed server-side, never by the agent.</p>
+          <p>
+            Issue a credential for a new agent (defaults to <code className="tag">read_internal_document</code>) or attach a key to an existing agent.
+          </p>
         </div>
       </div>
       <div className="card-body">
         <form action={action} className="inline-form">
-          <div className="field">
-            <label htmlFor="agent-name">Agent name</label>
-            <input className="input" id="agent-name" name="name" required minLength={2} maxLength={80} placeholder="e.g. Support assistant" autoComplete="off" aria-invalid={state.error ? true : undefined} />
+          {agents.length > 0 && (
+            <div className="field narrow">
+              <label htmlFor="agent-select">Target agent</label>
+              <select
+                className="select"
+                id="agent-select"
+                name="agentId"
+                value={selectedAgent}
+                onChange={(e) => setSelectedAgent(e.target.value)}
+              >
+                <option value="">New agent…</option>
+                {agents.map((a) => (
+                  <option key={a.id} value={a.id}>{a.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {!selectedAgent && (
+            <div className="field">
+              <label htmlFor="agent-name">Agent name</label>
+              <input
+                className="input"
+                id="agent-name"
+                name="name"
+                required
+                minLength={2}
+                maxLength={80}
+                placeholder="e.g. Support assistant"
+                autoComplete="off"
+                aria-invalid={state.error ? true : undefined}
+              />
+            </div>
+          )}
+          <div className="field narrow">
+            <label htmlFor="key-expiry">Expires</label>
+            <select className="select" id="key-expiry" name="expiry" defaultValue="never">
+              <option value="never">Never</option>
+              <option value="30d">30 days</option>
+              <option value="90d">90 days</option>
+            </select>
           </div>
-          <button className="btn btn-primary" type="submit" disabled={pending}>{pending ? "Creating…" : "Create key"}</button>
+          <button className="btn btn-primary" type="submit" disabled={pending}>
+            {pending ? "Creating…" : "Create key"}
+          </button>
         </form>
         {state.error && <p className="field-error" role="alert" style={{ marginTop: 8 }}>{state.error}</p>}
         {state.secret && (

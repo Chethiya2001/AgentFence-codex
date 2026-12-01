@@ -59,4 +59,4 @@ Migration `20261130120000_promote_workspace_owners` promotes the earliest user o
 
 ## Current scope
 
-The console includes API-key issuance, copy, revocation and deletion, read-only agent, policy, request, and audit views, approval review, and admin user management. Policy/agent editing, audit filtering/export, rate limiting, and production tool adapters remain to be implemented before production use.
+The console includes API-key issuance (with optional expiry and existing-agent targeting), copy, revocation and deletion; policy creation, enable/disable, deletion, and dry-run simulation; agent status and permission management; request argument inspection and decision filtering; audit filtering and metadata inspection; approval review and history; and admin user management. Production tool adapters and shared multi-instance rate limiting remain to be implemented before production use.

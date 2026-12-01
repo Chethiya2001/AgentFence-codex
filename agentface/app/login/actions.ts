@@ -1,9 +1,11 @@
 "use server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/server/database/client";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, deleteSession } from "@/server/auth/session";
+import { authRateLimiter, clientIpFromHeaders } from "@/server/security/rate-limit";
 
 export type LoginState = { error?: string; email?: string } | undefined;
 
@@ -23,6 +25,12 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
   const parsed = schema.safeParse({ email: formData.get("email"), password: formData.get("password") });
   const email = typeof formData.get("email") === "string" ? String(formData.get("email")) : "";
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input.", email };
+
+  const ip = clientIpFromHeaders(await headers());
+  const limit = authRateLimiter.check(`login:${ip}:${parsed.data.email}`);
+  if (!limit.allowed) {
+    return { error: `Too many sign-in attempts. Try again in ${limit.retryAfterSeconds}s.`, email };
+  }
 
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });
   const valid = await verifyPassword(parsed.data.password, user?.passwordHash ?? (await dummyHash));

@@ -24,15 +24,22 @@ export default function ApiAccessPage() {
 async function CredentialsTable() {
   const user = await requireUser("/api-access");
   const now = new Date();
-  const credentials = await db.agentCredential.findMany({
-    where: { agent: { organizationId: user.organizationId } },
-    include: { agent: { select: { name: true, status: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const [credentials, agents] = await Promise.all([
+    db.agentCredential.findMany({
+      where: { agent: { organizationId: user.organizationId } },
+      include: { agent: { select: { name: true, status: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    db.agent.findMany({
+      where: { organizationId: user.organizationId },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return (
     <div className="stack">
-      <ApiKeyForm />
+      <ApiKeyForm agents={agents} />
       <section className="card">
         <div className="card-header">
           <div>

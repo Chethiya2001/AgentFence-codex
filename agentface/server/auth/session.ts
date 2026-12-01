@@ -13,8 +13,12 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 /** Creates a DB-backed session and sets an httpOnly cookie holding the raw token. */
 export async function createSession(userId: string) {
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-  await db.session.create({ data: { userId, tokenHash: hashToken(token), expiresAt } });
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
+  await db.$transaction([
+    db.session.deleteMany({ where: { userId, expiresAt: { lte: now } } }),
+    db.session.create({ data: { userId, tokenHash: hashToken(token), expiresAt } }),
+  ]);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

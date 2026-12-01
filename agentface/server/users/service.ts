@@ -110,7 +110,10 @@ export async function resetPassword(actor: CurrentUser, userId: string): Promise
 }
 
 export async function updateProfile(actor: CurrentUser, name: string): Promise<Result> {
-  await db.user.update({ where: { id: actor.id }, data: { name } });
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: actor.id }, data: { name } });
+    await audit(tx, actor, "USER_PROFILE_UPDATED", `Updated profile name for ${actor.email}`, { userId: actor.id });
+  });
   return { ok: true };
 }
 

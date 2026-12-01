@@ -25,7 +25,7 @@ const checks = [
 
 const outcomes = [
   { tone: "ok", label: "Allowed", title: "The action runs", body: "Your agent gets the result straight away.", example: "Reading a public company document" },
-  { tone: "warn", label: "Needs approval", title: "It waits for your team", body: "An admin sees exactly what the agent wants to do, then approves or rejects it.", example: "Emailing someone outside the company" },
+  { tone: "warn", label: "Needs approval", title: "It waits for your team", body: "A team member sees exactly what the agent wants to do, then approves or rejects it.", example: "Emailing someone outside the company" },
   { tone: "bad", label: "Blocked", title: "The action never happens", body: "Your systems are never touched, and the agent is told no.", example: "Sending confidential customer data externally" },
 ] as const;
 
